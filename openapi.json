@@ -1,0 +1,5941 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Scribble API",
+    "version": "v1-2026-09-08",
+    "description": "Send real handwritten greeting cards. A machine writes the message with a real pen, and Scribble posts the card to a US address. Sending a scheduled card costs one prepaid credit; a held card is not charged. There is no sandbox or test-key mode. Start with GET /me to check a connection without sending anything. Create an API key in your Scribble account under Integrations. The default limit is 120 authenticated requests per minute per key, with a fixed one-minute window; an account-specific key limit can differ. Scope requirements are listed on each operation. Optional string inputs are generally trimmed; null or blank strings usually mean omitted. This document describes the public v1 HTTP interface reviewed from source on September 8, 2026. Examples are fictional and are not requests to execute.",
+    "contact": {
+      "name": "Scribble",
+      "url": "https://scribblecards.com",
+      "email": "hello@scribblecards.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://scribblecards.com/api/v1",
+      "description": "Production. Sending cards uses real credits."
+    }
+  ],
+  "externalDocs": {
+    "description": "Scribble API documentation",
+    "url": "https://scribblecards.com/docs/api"
+  },
+  "security": [
+    {
+      "BearerAuth": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Cards"
+    },
+    {
+      "name": "Account"
+    },
+    {
+      "name": "Contacts"
+    },
+    {
+      "name": "Batches"
+    },
+    {
+      "name": "Automations"
+    },
+    {
+      "name": "Webhooks"
+    },
+    {
+      "name": "Discovery"
+    }
+  ],
+  "paths": {
+    "/cards": {
+      "post": {
+        "operationId": "sendCard",
+        "summary": "Send a handwritten card",
+        "tags": [
+          "Cards"
+        ],
+        "description": "Required API-key scope: cards:send. Creates a real physical card. Use an Idempotency-Key for retries. A held result is still HTTP 201. The supplied message must contain finished text; unresolved placeholders are refused before a card is created. Other production checks can return a held card without charging a credit.",
+        "responses": {
+          "201": {
+            "description": "A card was created. Inspect status: held cards are not charged; scheduled cards cost one credit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedCard"
+                },
+                "example": {
+                  "id": "SC-EXAMPLE",
+                  "object": "card",
+                  "status": "scheduled",
+                  "held_reason": null,
+                  "recipient": {
+                    "name": "Taylor Example"
+                  },
+                  "handwriting": "agnes",
+                  "arrives_between": {
+                    "earliest": "2026-10-12",
+                    "latest": "2026-10-16"
+                  },
+                  "reference": "example-order-1042",
+                  "credits_remaining": 24,
+                  "note": "One credit was charged. Arrival is a window.",
+                  "url": "https://scribblecards.com/app/orders/SC-EXAMPLE"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "x-ratelimit-limit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "x-ratelimit-remaining": {
+                "$ref": "#/components/headers/RateRemaining"
+              },
+              "x-ratelimit-reset": {
+                "$ref": "#/components/headers/RateReset"
+              },
+              "idempotent-replay": {
+                "$ref": "#/components/headers/IdempotentReplay"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "402": {
+            "$ref": "#/components/responses/402"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "409": {
+            "$ref": "#/components/responses/409"
+          },
+          "415": {
+            "$ref": "#/components/responses/415"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          },
+          "503": {
+            "$ref": "#/components/responses/503"
+          }
+        },
+        "x-required-scopes-any-of": [
+          "cards:send"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendCardRequest"
+              },
+              "example": {
+                "recipient": {
+                  "name": "Taylor Example",
+                  "line1": "123 Example Lane",
+                  "city": "Example City",
+                  "state": "TX",
+                  "zip": "00000",
+                  "country": "US"
+                },
+                "message": "Taylor, thank you for choosing us. We appreciate your support. The Example Company team",
+                "reference": "example-order-1042"
+              }
+            }
+          }
+        },
+        "x-error-codes": {
+          "400": [
+            "invalid_body",
+            "invalid_idempotency_key",
+            "invalid_json"
+          ],
+          "401": [
+            "invalid_key",
+            "malformed_key",
+            "missing_key",
+            "revoked_key"
+          ],
+          "402": [
+            "no_credits"
+          ],
+          "403": [
+            "missing_scope"
+          ],
+          "404": [
+            "design_not_found"
+          ],
+          "409": [
+            "request_in_progress"
+          ],
+          "415": [
+            "unsupported_media_type"
+          ],
+          "422": [
+            "broken_merge_field",
+            "idempotency_key_reused",
+            "invalid_date",
+            "invalid_recipient",
+            "message_too_long",
+            "missing_message",
+            "no_design_available",
+            "recipient_suppressed",
+            "unknown_handwriting"
+          ],
+          "429": [
+            "rate_limited"
+          ],
+          "500": [
+            "design_unavailable",
+            "internal_error",
+            "order_failed",
+            "production_failed"
+          ],
+          "503": [
+            "design_lookup_failed"
+          ]
+        }
+      },
+      "get": {
+        "operationId": "listCards",
+        "summary": "List or find cards",
+        "tags": [
+          "Cards"
+        ],
+        "description": "Required API-key scope: cards:read. ",
+        "responses": {
+          "200": {
+            "description": "Newest cards first. has_more is true when this page is full, so the next page may be empty.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardList"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "x-ratelimit-limit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "x-ratelimit-remaining": {
+                "$ref": "#/components/headers/RateRemaining"
+              },
+              "x-ratelimit-reset": {
+                "$ref": "#/components/headers/RateReset"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "x-required-scopes-any-of": [
+          "cards:read"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ListLimit"
+          },
+          {
+            "$ref": "#/components/parameters/StartingAfter"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact stored status filter. Unknown strings are not validated and usually match no records."
+          },
+          {
+            "name": "reference",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact stored reference filter. Send references longer than 200 characters are truncated in storage."
+          }
+        ],
+        "x-error-codes": {
+          "400": [
+            "invalid_cursor"
+          ],
+          "401": [
+            "invalid_key",
+            "malformed_key",
+            "missing_key",
+            "revoked_key"
+          ],
+          "403": [
+            "missing_scope"
+          ],
+          "429": [
+            "rate_limited"
+          ],
+          "500": [
+            "internal_error",
+            "read_failed"
+          ]
+        }
+      }
+    },
+    "/cards/{card_code}": {
+      "get": {
+        "operationId": "getCard",
+        "summary": "Get card status and progress",
+        "tags": [
+          "Cards"
+        ],
+        "description": "Required API-key scope: cards:read. ",
+        "responses": {
+          "200": {
+            "description": "One card, including the latest attempt for each production step.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Card"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "x-ratelimit-limit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "x-ratelimit-remaining": {
+                "$ref": "#/components/headers/RateRemaining"
+              },
+              "x-ratelimit-reset": {
+                "$ref": "#/components/headers/RateReset"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "x-required-scopes-any-of": [
+          "cards:read"
+        ],
+        "parameters": [
+          {
+            "name": "card_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The card code returned by a send, such as SC-EXAMPLE. Lookup is case insensitive."
+          }
+        ],
+        "x-error-codes": {
+          "400": [
+            "missing_id"
+          ],
+          "401": [
+            "invalid_key",
+            "malformed_key",
+            "missing_key",
+            "revoked_key"
+          ],
+          "403": [
+            "missing_scope"
+          ],
+          "404": [
+            "card_not_found"
+          ],
+          "429": [
+            "rate_limited"
+          ],
+          "500": [
+            "internal_error"
+          ]
+        }
+      },
+      "delete": {
+        "operationId": "cancelCard",
+        "summary": "Cancel a card before production",
+        "tags": [
+          "Cards"
+        ],
+        "description": "Required API-key scope: cards:send. Stops an eligible card and returns any refundable credit. Once production starts, cancellation can fail with 409; inspect error.card_status when supplied. The current eligible stored states are pending, queued and blocked. Already cancelled returns success with zero refunded credits.",
+        "responses": {
+          "200": {
+            "description": "Cancellation succeeded or the card was already cancelled.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancelledCard"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "x-ratelimit-limit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "x-ratelimit-remaining": {
+                "$ref": "#/components/headers/RateRemaining"
+              },
+              "x-ratelimit-reset": {
+                "$ref": "#/components/headers/RateReset"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "409": {
+            "$ref": "#/components/responses/409"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "x-required-scopes-any-of": [
+          "cards:send"
+        ],
+        "parameters": [
+          {
+            "name": "card_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The card code returned by a send, such as SC-EXAMPLE. Lookup is case insensitive."
+          }
+        ],
+        "x-error-codes": {
+          "400": [
+            "missing_id"
+          ],
+          "401": [
+            "invalid_key",
+            "malformed_key",
+            "missing_key",
+            "revoked_key"
+          ],
+          "403": [
+            "missing_scope"
+          ],
+          "404": [
+            "card_not_found",
+            "missing_id"
+          ],
+          "409": [
+            "too_late_to_cancel"
+          ],
+          "429": [
+            "rate_limited"
+          ],
+          "500": [
+            "cancel_failed",
+            "internal_error"
+          ]
+        }
+      }
+    },
+    "/me": {
+      "get": {
+        "operationId": "getAccount",
+        "summary": "Check the connection and account",
+        "tags": [
+          "Account"
+        ],
+        "description": "Required API-key scope: cards:send OR cards:read OR contacts:read OR contacts:write OR webhooks:manage. Any one recognized scope is sufficient. can_send_cards reports the key permission; it does not guarantee sufficient credits, a valid design or a postable address.",
+        "responses": {
+          "200": {
+            "description": "Account and key metadata. No cards are created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Account"
+                },
+                "example": {
+                  "object": "account",
+                  "organization": {
+                    "name": "Example Company",
+                    "default_handwriting": "agnes"
+                  },
+                  "key": {
+                    "name": "Example integration",
+                    "prefix": "EXAMPLE_PREFIX",
+                    "scopes": [
+                      "cards:read",
+                      "cards:send"
+                    ]
+                  },
+                  "credits_available": 25,
+                  "can_send_cards": true
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "x-ratelimit-limit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "x-ratelimit-remaining": {
+                "$ref": "#/components/headers/RateRemaining"
+              },
+              "x-ratelimit-reset": {
+                "$ref": "#/components/headers/RateReset"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "x-required-scopes-any-of": [
+          "cards:send",
+          "cards:read",
+          "contacts:read",
+          "contacts:write",
+          "webhooks:manage"
+        ],
+        "x-error-codes": {
+          "401": [
+            "invalid_key",
+            "malformed_key",
+            "missing_key",
+            "revoked_key"
+          ],
+          "403": [
+            "missing_scope"
+          ],
+          "429": [
+            "rate_limited"
+          ],
+          "500": [
+            "internal_error"
+          ]
+        }
+      }
+    },
+    "/designs": {
+      "get": {
+        "operationId": "listDesigns",
+        "summary": "List saved card designs",
+        "tags": [
+          "Account"
+        ],
+        "description": "Required API-key scope: cards:read OR cards:send. Use the returned id as design_id. has_more indicates a full result page, but this endpoint currently provides no continuation cursor.",
+        "responses": {
+          "200": {
+            "description": "Saved designs, newest first. No cursor parameter is implemented.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesignList"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "x-ratelimit-limit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "x-ratelimit-remaining": {
+                "$ref": "#/components/headers/RateRemaining"
+              },
+              "x-ratelimit-reset": {
+                "$ref": "#/components/headers/RateReset"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "x-required-scopes-any-of": [
+          "cards:read",
+          "cards:send"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DesignLimit"
+          }
+        ],
+        "x-error-codes": {
+          "401": [
+            "invalid_key",
+            "malformed_key",
+            "missing_key",
+            "revoked_key"
+          ],
+          "403": [
+            "missing_scope"
+          ],
+          "429": [
+            "rate_limited"
+          ],
+          "500": [
+            "internal_error",
+            "read_failed"
+          ]
+        }
+      }
+    },
+    "/handwriting": {
+      "get": {
+        "operationId": "listHandwriting",
+        "summary": "List handwriting styles",
+        "tags": [
+          "Account"
+        ],
+        "description": "Required API-key scope: cards:read OR cards:send. Use the id as handwriting. The default and is_default fields resolve to the same choice.",
+        "responses": {
+          "200": {
+            "description": "Full handwriting catalogue. has_more is always false.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandwritingList"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "x-ratelimit-limit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "x-ratelimit-remaining": {
+                "$ref": "#/components/headers/RateRemaining"
+              },
+              "x-ratelimit-reset": {
+                "$ref": "#/components/headers/RateReset"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "x-required-scopes-any-of": [
+          "cards:read",
+          "cards:send"
+        ],
+        "x-error-codes": {
+          "401": [
+            "invalid_key",
+            "malformed_key",
+            "missing_key",
+            "revoked_key"
+          ],
+          "403": [
+            "missing_scope"
+          ],
+          "429": [
+            "rate_limited"
+          ],
+          "500": [
+            "internal_error"
+          ]
+        }
+      }
+    },
+    "/credits": {
+      "get": {
+        "operationId": "getCredits",
+        "summary": "Read available card credits",
+        "tags": [
+          "Account"
+        ],
+        "description": "Required API-key scope: cards:send OR cards:read OR contacts:read OR contacts:write OR webhooks:manage. available and cards_you_can_send exclude credits already reserved for campaigns. This read does not spend credits.",
+        "responses": {
+          "200": {
+            "description": "Current credit balance. One available credit pays for one standard card.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Credits"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "x-ratelimit-limit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "x-ratelimit-remaining": {
+                "$ref": "#/components/headers/RateRemaining"
+              },
+              "x-ratelimit-reset": {
+                "$ref": "#/components/headers/RateReset"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "x-required-scopes-any-of": [
+          "cards:send",
+          "cards:read",
+          "contacts:read",
+          "contacts:write",
+          "webhooks:manage"
+        ],
+        "x-error-codes": {
+          "401": [
+            "invalid_key",
+            "malformed_key",
+            "missing_key",
+            "revoked_key"
+          ],
+          "403": [
+            "missing_scope"
+          ],
+          "429": [
+            "rate_limited"
+          ],
+          "500": [
+            "internal_error"
+          ]
+        }
+      }
+    },
+    "/contacts": {
+      "get": {
+        "operationId": "listContacts",
+        "summary": "List or find contacts",
+        "tags": [
+          "Contacts"
+        ],
+        "description": "Required API-key scope: contacts:read. ",
+        "responses": {
+          "200": {
+            "description": "Newest contacts first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactList"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "x-ratelimit-limit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "x-ratelimit-remaining": {
+                "$ref": "#/components/headers/RateRemaining"
+              },
+              "x-ratelimit-reset": {
+                "$ref": "#/components/headers/RateReset"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "x-required-scopes-any-of": [
+          "contacts:read"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ListLimit"
+          },
+          {
+            "$ref": "#/components/parameters/StartingAfter"
+          },
+          {
+            "name": "email",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Case-insensitive email match. The current filter also interprets SQL-style % and _ wildcards."
+          },
+          {
+            "name": "external_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact external id match."
+          }
+        ],
+        "x-error-codes": {
+          "400": [
+            "invalid_cursor"
+          ],
+          "401": [
+            "invalid_key",
+            "malformed_key",
+            "missing_key",
+            "revoked_key"
+          ],
+          "403": [
+            "missing_scope"
+          ],
+          "429": [
+            "rate_limited"
+          ],
+          "500": [
+            "internal_error",
+            "read_failed"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "upsertContact",
+        "summary": "Create or update a contact",
+        "tags": [
+          "Contacts"
+        ],
+        "description": "Required API-key scope: contacts:write. Upserts only on external_id. Does not send a card. Optional phone is accepted but is not returned. Partial address records can be stored; storing a contact does not validate it for posting.",
+        "responses": {
+          "200": {
+            "description": "Existing external_id updated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Contact"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "x-ratelimit-limit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "x-ratelimit-remaining": {
+                "$ref": "#/components/headers/RateRemaining"
+              },
+              "x-ratelimit-reset": {
+                "$ref": "#/components/headers/RateReset"
+              }
+            }
+          },
+          "201": {
+            "description": "A new contact was created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Contact"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "x-ratelimit-limit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "x-ratelimit-remaining": {
+                "$ref": "#/components/headers/RateRemaining"
+              },
+              "x-ratelimit-reset": {
+                "$ref": "#/components/headers/RateReset"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "415": {
+            "$ref": "#/components/responses/415"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "x-required-scopes-any-of": [
+          "contacts:write"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertContactRequest"
+              },
+              "example": {
+                "external_id": "example-contact-1042",
+                "name": "Taylor Example",
+                "email": "taylor@example.com"
+              }
+            }
+          }
+        },
+        "x-error-codes": {
+          "400": [
+            "invalid_body",
+            "invalid_json"
+          ],
+          "401": [
+            "invalid_key",
+            "malformed_key",
+            "missing_key",
+            "revoked_key"
+          ],
+          "403": [
+            "missing_scope"
+          ],
+          "415": [
+            "unsupported_media_type"
+          ],
+          "422": [
+            "invalid_birthday",
+            "missing_name"
+          ],
+          "429": [
+            "rate_limited"
+          ],
+          "500": [
+            "create_failed",
+            "internal_error",
+            "update_failed"
+          ]
+        }
+      }
+    },
+    "/contacts/import": {
+      "post": {
+        "operationId": "importContacts",
+        "summary": "Import up to 500 contacts",
+        "tags": [
+          "Contacts"
+        ],
+        "description": "Required API-key scope: contacts:write. Matches external_id first, then email, otherwise inserts. Flat address fields are used and country is stored as US. This import can make partial changes before a later failure, including a missing list error; do not assume an error rolled back earlier contact writes. postable checks address completeness and suppression, not postal deliverability. No card is sent.",
+        "responses": {
+          "201": {
+            "description": "Import report; some or all rows can be rejected while this response is successful.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResult"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "x-ratelimit-limit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "x-ratelimit-remaining": {
+                "$ref": "#/components/headers/RateRemaining"
+              },
+              "x-ratelimit-reset": {
+                "$ref": "#/components/headers/RateReset"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "415": {
+            "$ref": "#/components/responses/415"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "x-required-scopes-any-of": [
+          "contacts:write"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportContactsRequest"
+              }
+            }
+          }
+        },
+        "x-error-codes": {
+          "400": [
+            "invalid_body",
+            "invalid_json"
+          ],
+          "401": [
+            "invalid_key",
+            "malformed_key",
+            "missing_key",
+            "revoked_key"
+          ],
+          "403": [
+            "missing_scope"
+          ],
+          "404": [
+            "list_not_found"
+          ],
+          "415": [
+            "unsupported_media_type"
+          ],
+          "422": [
+            "invalid_contacts",
+            "no_rows",
+            "too_many_rows"
+          ],
+          "429": [
+            "rate_limited"
+          ],
+          "500": [
+            "import_failed",
+            "internal_error"
+          ]
+        }
+      }
+    },
+    "/batches": {
+      "post": {
+        "operationId": "prepareBatch",
+        "summary": "Prepare a batch of handwritten cards",
+        "tags": [
+          "Batches"
+        ],
+        "description": "Required API-key scope: cards:send. Prepares up to 1,000 recipients, merges their message tokens and reports blocked rows. Inspect ready, problems and samples before sending. problems and blocked currently report at most 25 blocked rows. A preparation failure can leave a visible draft. Use POST /batches/{id}/send to submit the draft.",
+        "responses": {
+          "201": {
+            "description": "A draft exists. Nothing is posted and no credits are held.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreparedBatch"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "x-ratelimit-limit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "x-ratelimit-remaining": {
+                "$ref": "#/components/headers/RateRemaining"
+              },
+              "x-ratelimit-reset": {
+                "$ref": "#/components/headers/RateReset"
+              },
+              "idempotent-replay": {
+                "$ref": "#/components/headers/IdempotentReplay"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "409": {
+            "$ref": "#/components/responses/409"
+          },
+          "415": {
+            "$ref": "#/components/responses/415"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          },
+          "503": {
+            "$ref": "#/components/responses/503"
+          }
+        },
+        "x-required-scopes-any-of": [
+          "cards:send"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrepareBatchRequest"
+              }
+            }
+          }
+        },
+        "x-error-codes": {
+          "400": [
+            "invalid_body",
+            "invalid_idempotency_key",
+            "invalid_json"
+          ],
+          "401": [
+            "invalid_key",
+            "malformed_key",
+            "missing_key",
+            "revoked_key"
+          ],
+          "403": [
+            "missing_scope"
+          ],
+          "404": [
+            "design_not_found",
+            "return_address_not_found"
+          ],
+          "409": [
+            "request_in_progress"
+          ],
+          "415": [
+            "unsupported_media_type"
+          ],
+          "422": [
+            "idempotency_key_reused",
+            "invalid_date",
+            "invalid_recipients",
+            "message_too_long",
+            "missing_message",
+            "no_design_available",
+            "no_recipients",
+            "too_many_recipients",
+            "unfilled_placeholder",
+            "unknown_handwriting"
+          ],
+          "429": [
+            "rate_limited"
+          ],
+          "500": [
+            "batch_failed",
+            "design_unavailable",
+            "internal_error",
+            "no_handwriting",
+            "preflight_failed"
+          ],
+          "503": [
+            "design_lookup_failed"
+          ]
+        }
+      },
+      "get": {
+        "operationId": "listBatches",
+        "summary": "List batches",
+        "tags": [
+          "Batches"
+        ],
+        "description": "Required API-key scope: cards:read. has_more indicates a full result page. No continuation cursor or page parameter is currently implemented.",
+        "responses": {
+          "200": {
+            "description": "Newest batches first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchList"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "x-ratelimit-limit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "x-ratelimit-remaining": {
+                "$ref": "#/components/headers/RateRemaining"
+              },
+              "x-ratelimit-reset": {
+                "$ref": "#/components/headers/RateReset"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "x-required-scopes-any-of": [
+          "cards:read"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/BatchLimit"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact stored batch status filter."
+          }
+        ],
+        "x-error-codes": {
+          "401": [
+            "invalid_key",
+            "malformed_key",
+            "missing_key",
+            "revoked_key"
+          ],
+          "403": [
+            "missing_scope"
+          ],
+          "429": [
+            "rate_limited"
+          ],
+          "500": [
+            "internal_error",
+            "read_failed"
+          ]
+        }
+      }
+    },
+    "/batches/{id}/send": {
+      "post": {
+        "operationId": "sendBatch",
+        "summary": "Submit a prepared batch",
+        "tags": [
+          "Batches"
+        ],
+        "description": "Required API-key scope: cards:send. Can schedule real cards and hold one credit per ready card. A batch over the account approval threshold returns pending_approval and needs an owner to approve it in the app. HTTP success confirms acceptance, not physical completion or delivery.",
+        "responses": {
+          "200": {
+            "description": "The batch was scheduled, or placed in pending_approval without holding credits.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmittedBatch"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "x-ratelimit-limit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "x-ratelimit-remaining": {
+                "$ref": "#/components/headers/RateRemaining"
+              },
+              "x-ratelimit-reset": {
+                "$ref": "#/components/headers/RateReset"
+              },
+              "idempotent-replay": {
+                "$ref": "#/components/headers/IdempotentReplay"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "402": {
+            "$ref": "#/components/responses/402"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "409": {
+            "$ref": "#/components/responses/409"
+          },
+          "415": {
+            "$ref": "#/components/responses/415"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "x-required-scopes-any-of": [
+          "cards:send"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Prepared batch id."
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmptyObject"
+              },
+              "example": {}
+            }
+          }
+        },
+        "x-error-codes": {
+          "400": [
+            "invalid_body",
+            "invalid_idempotency_key",
+            "invalid_json",
+            "missing_id"
+          ],
+          "401": [
+            "invalid_key",
+            "malformed_key",
+            "missing_key",
+            "revoked_key"
+          ],
+          "402": [
+            "insufficient_credits"
+          ],
+          "403": [
+            "missing_scope"
+          ],
+          "404": [
+            "batch_not_found"
+          ],
+          "409": [
+            "already_submitted",
+            "request_in_progress"
+          ],
+          "415": [
+            "unsupported_media_type"
+          ],
+          "422": [
+            "idempotency_key_reused",
+            "nothing_ready"
+          ],
+          "429": [
+            "rate_limited"
+          ],
+          "500": [
+            "hold_failed",
+            "internal_error"
+          ]
+        }
+      }
+    },
+    "/automations": {
+      "get": {
+        "operationId": "listAutomations",
+        "summary": "List card automations",
+        "tags": [
+          "Automations"
+        ],
+        "description": "Required API-key scope: cards:read OR cards:send. Audience measurement covers at most 20,000 contacts. It checks date and address-field presence; suppression and postal deliverability can reduce actual sends.",
+        "responses": {
+          "200": {
+            "description": "All automation summaries. has_more is false.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationList"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "x-ratelimit-limit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "x-ratelimit-remaining": {
+                "$ref": "#/components/headers/RateRemaining"
+              },
+              "x-ratelimit-reset": {
+                "$ref": "#/components/headers/RateReset"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "x-required-scopes-any-of": [
+          "cards:read",
+          "cards:send"
+        ],
+        "x-error-codes": {
+          "401": [
+            "invalid_key",
+            "malformed_key",
+            "missing_key",
+            "revoked_key"
+          ],
+          "403": [
+            "missing_scope"
+          ],
+          "429": [
+            "rate_limited"
+          ],
+          "500": [
+            "internal_error"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "createAutomation",
+        "summary": "Create an inactive card automation",
+        "tags": [
+          "Automations"
+        ],
+        "description": "Required API-key scope: cards:send. Creates birthday, work-anniversary or custom-date rules only. Always inactive, even if an extra active field is supplied. This operation does not honor Idempotency-Key. Activate separately after reviewing the audience.",
+        "responses": {
+          "201": {
+            "description": "The rule is saved and inactive.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedAutomation"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "x-ratelimit-limit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "x-ratelimit-remaining": {
+                "$ref": "#/components/headers/RateRemaining"
+              },
+              "x-ratelimit-reset": {
+                "$ref": "#/components/headers/RateReset"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "415": {
+            "$ref": "#/components/responses/415"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "x-required-scopes-any-of": [
+          "cards:send"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAutomationRequest"
+              }
+            }
+          }
+        },
+        "x-error-codes": {
+          "400": [
+            "invalid_body",
+            "invalid_json"
+          ],
+          "401": [
+            "invalid_key",
+            "malformed_key",
+            "missing_key",
+            "revoked_key"
+          ],
+          "403": [
+            "missing_scope"
+          ],
+          "404": [
+            "design_not_found",
+            "list_not_found"
+          ],
+          "415": [
+            "unsupported_media_type"
+          ],
+          "422": [
+            "invalid_cap",
+            "message_too_long",
+            "missing_date_field",
+            "missing_message",
+            "missing_name",
+            "trigger_not_creatable",
+            "unfilled_placeholder",
+            "unknown_handwriting",
+            "unknown_trigger"
+          ],
+          "429": [
+            "rate_limited"
+          ],
+          "500": [
+            "create_failed",
+            "internal_error"
+          ]
+        }
+      }
+    },
+    "/automations/{id}/activate": {
+      "post": {
+        "operationId": "activateAutomation",
+        "summary": "Activate a card automation",
+        "tags": [
+          "Automations"
+        ],
+        "description": "Required API-key scope: cards:send. Enables future recurring paid card sends. Refuses a rule with no measurable audience. No request body is required.",
+        "responses": {
+          "200": {
+            "description": "The rule state was updated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationState"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "x-ratelimit-limit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "x-ratelimit-remaining": {
+                "$ref": "#/components/headers/RateRemaining"
+              },
+              "x-ratelimit-reset": {
+                "$ref": "#/components/headers/RateReset"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "409": {
+            "$ref": "#/components/responses/409"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "x-required-scopes-any-of": [
+          "cards:send"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Saved automation id."
+          }
+        ],
+        "x-error-codes": {
+          "400": [
+            "missing_id"
+          ],
+          "401": [
+            "invalid_key",
+            "malformed_key",
+            "missing_key",
+            "revoked_key"
+          ],
+          "403": [
+            "missing_scope"
+          ],
+          "404": [
+            "automation_not_found"
+          ],
+          "409": [
+            "no_audience"
+          ],
+          "429": [
+            "rate_limited"
+          ],
+          "500": [
+            "internal_error",
+            "toggle_failed"
+          ]
+        }
+      },
+      "delete": {
+        "operationId": "deactivateAutomation",
+        "summary": "Deactivate a card automation",
+        "tags": [
+          "Automations"
+        ],
+        "description": "Required API-key scope: cards:send. Stops future sends by this rule. Cards already scheduled remain scheduled and must be cancelled individually. No request body is required.",
+        "responses": {
+          "200": {
+            "description": "The rule state was updated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationState"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "x-ratelimit-limit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "x-ratelimit-remaining": {
+                "$ref": "#/components/headers/RateRemaining"
+              },
+              "x-ratelimit-reset": {
+                "$ref": "#/components/headers/RateReset"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "x-required-scopes-any-of": [
+          "cards:send"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Saved automation id."
+          }
+        ],
+        "x-error-codes": {
+          "400": [
+            "missing_id"
+          ],
+          "401": [
+            "invalid_key",
+            "malformed_key",
+            "missing_key",
+            "revoked_key"
+          ],
+          "403": [
+            "missing_scope"
+          ],
+          "404": [
+            "automation_not_found"
+          ],
+          "429": [
+            "rate_limited"
+          ],
+          "500": [
+            "internal_error",
+            "toggle_failed"
+          ]
+        }
+      }
+    },
+    "/webhooks": {
+      "get": {
+        "operationId": "listWebhookEndpoints",
+        "summary": "List outgoing webhook endpoints",
+        "tags": [
+          "Webhooks"
+        ],
+        "description": "Required API-key scope: webhooks:manage. has_more indicates a full result page. No continuation cursor is currently implemented.",
+        "responses": {
+          "200": {
+            "description": "Registered endpoints, without signing secrets.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookList"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "x-ratelimit-limit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "x-ratelimit-remaining": {
+                "$ref": "#/components/headers/RateRemaining"
+              },
+              "x-ratelimit-reset": {
+                "$ref": "#/components/headers/RateReset"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "x-required-scopes-any-of": [
+          "webhooks:manage"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WebhookLimit"
+          }
+        ],
+        "x-error-codes": {
+          "401": [
+            "invalid_key",
+            "malformed_key",
+            "missing_key",
+            "revoked_key"
+          ],
+          "403": [
+            "missing_scope"
+          ],
+          "429": [
+            "rate_limited"
+          ],
+          "500": [
+            "internal_error",
+            "read_failed"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "registerWebhookEndpoint",
+        "summary": "Register an outgoing webhook endpoint",
+        "tags": [
+          "Webhooks"
+        ],
+        "description": "Required API-key scope: webhooks:manage. Scribble posts card events to this HTTPS URL. Registering an already-known URL does not update its events or reactivate it. Verify each payload using the signing secret and the scribble-signature header.",
+        "responses": {
+          "200": {
+            "description": "The exact callback URL was already registered; its settings are returned unchanged and its secret is not shown again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExistingWebhook"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "x-ratelimit-limit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "x-ratelimit-remaining": {
+                "$ref": "#/components/headers/RateRemaining"
+              },
+              "x-ratelimit-reset": {
+                "$ref": "#/components/headers/RateReset"
+              }
+            }
+          },
+          "201": {
+            "description": "An endpoint was created; store the one-time signing_secret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisteredWebhook"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "x-ratelimit-limit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "x-ratelimit-remaining": {
+                "$ref": "#/components/headers/RateRemaining"
+              },
+              "x-ratelimit-reset": {
+                "$ref": "#/components/headers/RateReset"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "415": {
+            "$ref": "#/components/responses/415"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "x-required-scopes-any-of": [
+          "webhooks:manage"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterWebhookRequest"
+              },
+              "example": {
+                "url": "https://example.com/scribble/events",
+                "events": [
+                  "card.mailed"
+                ]
+              }
+            }
+          }
+        },
+        "callbacks": {
+          "cardEvent": {
+            "{$request.body#/url}": {
+              "post": {
+                "summary": "Receive a Scribble card event",
+                "description": "Verify HMAC-SHA256 of <timestamp>.<raw request body> using the signing_secret. The scribble-signature header contains t=<Unix timestamp>,v1=<hex signature>. Failed deliveries can be retried five more times; duplicates and out-of-order delivery are possible. There is no card.delivered event.",
+                "security": [],
+                "parameters": [
+                  {
+                    "name": "scribble-signature",
+                    "in": "header",
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  }
+                ],
+                "requestBody": {
+                  "required": true,
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/CardEvent"
+                      }
+                    }
+                  }
+                },
+                "responses": {
+                  "2XX": {
+                    "description": "Acknowledge the delivery."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-error-codes": {
+          "400": [
+            "invalid_body",
+            "invalid_json"
+          ],
+          "401": [
+            "invalid_key",
+            "malformed_key",
+            "missing_key",
+            "revoked_key"
+          ],
+          "403": [
+            "missing_scope"
+          ],
+          "415": [
+            "unsupported_media_type"
+          ],
+          "422": [
+            "insecure_url",
+            "invalid_url",
+            "missing_url",
+            "unknown_event"
+          ],
+          "429": [
+            "rate_limited"
+          ],
+          "500": [
+            "create_failed",
+            "internal_error"
+          ]
+        }
+      }
+    },
+    "/webhooks/{id}": {
+      "delete": {
+        "operationId": "deleteWebhookEndpoint",
+        "summary": "Remove an outgoing webhook endpoint",
+        "tags": [
+          "Webhooks"
+        ],
+        "description": "Required API-key scope: webhooks:manage. Stops deliveries and removes pending deliveries for this endpoint. An unknown id also succeeds.",
+        "responses": {
+          "200": {
+            "description": "The endpoint was removed or was already absent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletedWebhook"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "x-ratelimit-limit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "x-ratelimit-remaining": {
+                "$ref": "#/components/headers/RateRemaining"
+              },
+              "x-ratelimit-reset": {
+                "$ref": "#/components/headers/RateReset"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "x-required-scopes-any-of": [
+          "webhooks:manage"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Registered webhook endpoint id."
+          }
+        ],
+        "x-error-codes": {
+          "400": [
+            "missing_id"
+          ],
+          "401": [
+            "invalid_key",
+            "malformed_key",
+            "missing_key",
+            "revoked_key"
+          ],
+          "403": [
+            "missing_scope"
+          ],
+          "429": [
+            "rate_limited"
+          ],
+          "500": [
+            "delete_failed",
+            "internal_error"
+          ]
+        }
+      }
+    },
+    "/hooks/{token}": {
+      "post": {
+        "operationId": "fireInboundHook",
+        "summary": "Send a card through a saved inbound hook",
+        "tags": [
+          "Webhooks"
+        ],
+        "description": "Uses the hook token in the URL, not an API key. Saved design, handwriting and message-template defaults can be overridden. Idempotency lasts 24 hours; header priority is Idempotency-Key, X-Idempotency-Key, then body.idempotency_key. Unlike API-key routes, this endpoint adds no request-id/rate-limit/replay headers and has no API-key rate limit. Recipient email is not passed to the single-card email suppression lookup on this route; address suppression still applies.",
+        "responses": {
+          "201": {
+            "description": "A real card was created; inspect scheduled versus held status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HookCreatedCard"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON object, cursor, id, or idempotency key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid inbound hook token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Insufficient prepaid credits.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The saved inbound hook is disabled.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested resource does not belong to this account or does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The operation conflicts with the current resource state, or the idempotent request is still in progress.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "retry-after": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            }
+          },
+          "415": {
+            "description": "Send Content-Type: application/json.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request cannot be used. Read error.code and error.message for the field or business rule that failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The request could not be completed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A required service or design lookup is temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Secret inbound hook token from Integrations. Treat the whole URL as a credential; never publish a live token."
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FireHookRequest"
+              }
+            }
+          }
+        },
+        "x-error-codes": {
+          "400": [
+            "invalid_body",
+            "invalid_idempotency_key",
+            "invalid_json"
+          ],
+          "401": [
+            "invalid_hook"
+          ],
+          "402": [
+            "no_credits"
+          ],
+          "403": [
+            "hook_disabled"
+          ],
+          "404": [
+            "design_not_found"
+          ],
+          "409": [
+            "request_in_progress"
+          ],
+          "415": [
+            "unsupported_media_type"
+          ],
+          "422": [
+            "broken_merge_field",
+            "idempotency_key_reused",
+            "invalid_recipient",
+            "missing_message",
+            "no_design_available",
+            "recipient_suppressed",
+            "template_incomplete",
+            "unknown_handwriting"
+          ],
+          "500": [
+            "design_unavailable",
+            "order_failed",
+            "production_failed"
+          ],
+          "503": [
+            "design_lookup_failed"
+          ]
+        }
+      },
+      "get": {
+        "operationId": "probeInboundHook",
+        "summary": "Read inbound hook format",
+        "tags": [
+          "Webhooks"
+        ],
+        "description": "Returns a static readiness message even for an unknown token. It does not authenticate the hook, check whether it is enabled, or send a card.",
+        "responses": {
+          "200": {
+            "description": "Static format example; no token validation is performed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HookProbe"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Hook URL segment; this GET does not validate it."
+          }
+        ]
+      }
+    },
+    "/": {
+      "get": {
+        "operationId": "discoverApi",
+        "summary": "Read public API discovery metadata",
+        "tags": [
+          "Discovery"
+        ],
+        "description": "No API key is required. This static index describes supported workflows; individual operation schemas in this document give the request and response models.",
+        "responses": {
+          "200": {
+            "description": "Public endpoint and authentication metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Discovery"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Use a Scribble API key in Authorization: Bearer <YOUR_API_KEY>. Keys are created at https://scribblecards.com/app/integrations. Required scopes are documented per operation; this is not OAuth."
+      }
+    },
+    "schemas": {
+      "ApiScope": {
+        "type": "string",
+        "enum": [
+          "cards:send",
+          "cards:read",
+          "contacts:read",
+          "contacts:write",
+          "webhooks:manage"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "docs": {
+                "type": "string",
+                "format": "uri"
+              },
+              "request_id": {
+                "type": "string",
+                "description": "Present on API-key-authenticated routes; inbound hook responses do not add it."
+              },
+              "card_status": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "docs"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "ArrivalWindow": {
+        "type": "object",
+        "properties": {
+          "earliest": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "latest": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          }
+        },
+        "required": [
+          "earliest",
+          "latest"
+        ],
+        "description": "Estimated dates, not a delivery guarantee."
+      },
+      "Recipient": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Full recipient name.",
+            "minLength": 2
+          },
+          "line1": {
+            "type": "string",
+            "description": "Street address.",
+            "minLength": 1
+          },
+          "line2": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "city": {
+            "type": "string",
+            "minLength": 1
+          },
+          "state": {
+            "type": "string",
+            "description": "Valid two-letter US state, territory or military code. Case is ignored after trimming.",
+            "pattern": "^\\s*(?:[Aa][Ll]|[Aa][Kk]|[Aa][Zz]|[Aa][Rr]|[Cc][Aa]|[Cc][Oo]|[Cc][Tt]|[Dd][Ee]|[Dd][Cc]|[Ff][Ll]|[Gg][Aa]|[Hh][Ii]|[Ii][Dd]|[Ii][Ll]|[Ii][Nn]|[Ii][Aa]|[Kk][Ss]|[Kk][Yy]|[Ll][Aa]|[Mm][Ee]|[Mm][Dd]|[Mm][Aa]|[Mm][Ii]|[Mm][Nn]|[Mm][Ss]|[Mm][Oo]|[Mm][Tt]|[Nn][Ee]|[Nn][Vv]|[Nn][Hh]|[Nn][Jj]|[Nn][Mm]|[Nn][Yy]|[Nn][Cc]|[Nn][Dd]|[Oo][Hh]|[Oo][Kk]|[Oo][Rr]|[Pp][Aa]|[Rr][Ii]|[Ss][Cc]|[Ss][Dd]|[Tt][Nn]|[Tt][Xx]|[Uu][Tt]|[Vv][Tt]|[Vv][Aa]|[Ww][Aa]|[Ww][Vv]|[Ww][Ii]|[Ww][Yy]|[Pp][Rr]|[Vv][Ii]|[Gg][Uu]|[Aa][Ss]|[Mm][Pp]|[Ff][Mm]|[Mm][Hh]|[Pp][Ww]|[Aa][Aa]|[Aa][Ee]|[Aa][Pp])\\s*$"
+          },
+          "zip": {
+            "type": "string",
+            "description": "US ZIP or ZIP+4.",
+            "pattern": "^\\d{5}(-\\d{4})?$"
+          },
+          "country": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "US or USA, case insensitive after trimming. Omit or null for US. Other names, including United States, are rejected.",
+            "pattern": "^\\s*[Uu][Ss](?:[Aa])?\\s*$"
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional email used for the do-not-mail check. It is not written on the card."
+          }
+        },
+        "required": [
+          "name",
+          "line1",
+          "city",
+          "state",
+          "zip"
+        ]
+      },
+      "RecipientSummary": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "city": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "city",
+          "state"
+        ]
+      },
+      "DesignChoice": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Saved design id from GET /designs, or card:<catalogue-slug> for an active public catalogue card. If omitted, the most recent saved design is used; an account with no available design gets 422 no_design_available."
+      },
+      "HandwritingChoice": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "An id returned by GET /handwriting. Omit to use the account default. Unknown ids are rejected."
+      },
+      "SendCardRequest": {
+        "type": "object",
+        "properties": {
+          "recipient": {
+            "$ref": "#/components/schemas/Recipient"
+          },
+          "message": {
+            "type": "string",
+            "description": "Finished text with merge fields already substituted. Whitespace is trimmed. Fit can impose a shorter practical limit.",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "design_id": {
+            "$ref": "#/components/schemas/DesignChoice"
+          },
+          "handwriting": {
+            "$ref": "#/components/schemas/HandwritingChoice"
+          },
+          "arrive_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Requested arrival date in YYYY-MM-DD form. Omit for the soonest supported window.",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "reference": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Your own identifier. Stored reference is truncated to 200 characters; the send response echoes the full trimmed input. This field does not deduplicate requests."
+          }
+        },
+        "required": [
+          "recipient",
+          "message"
+        ]
+      },
+      "CreatedCard": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "object": {
+            "type": "string",
+            "const": "card"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "held"
+            ]
+          },
+          "held_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "recipient": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name"
+            ]
+          },
+          "handwriting": {
+            "type": "string"
+          },
+          "arrives_between": {
+            "$ref": "#/components/schemas/ArrivalWindow"
+          },
+          "reference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "credits_remaining": {
+            "type": "integer"
+          },
+          "note": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "status",
+          "held_reason",
+          "recipient",
+          "handwriting",
+          "arrives_between",
+          "reference",
+          "credits_remaining",
+          "note",
+          "url"
+        ]
+      },
+      "CardListItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "object": {
+            "type": "string",
+            "const": "card"
+          },
+          "status": {
+            "type": "string",
+            "description": "Stored production status; may differ from the scheduled/held status returned immediately by POST /cards."
+          },
+          "recipient": {
+            "$ref": "#/components/schemas/RecipientSummary"
+          },
+          "reference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "arrives_between": {
+            "$ref": "#/components/schemas/ArrivalWindow"
+          },
+          "mailed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "status",
+          "recipient",
+          "reference",
+          "arrives_between",
+          "mailed_at",
+          "created_at"
+        ]
+      },
+      "CardList": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "string",
+            "const": "list"
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardListItem"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Pass this id as starting_after. Null means no further page is indicated."
+          }
+        },
+        "required": [
+          "object",
+          "has_more",
+          "data",
+          "next_cursor"
+        ]
+      },
+      "Card": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "object": {
+            "type": "string",
+            "const": "card"
+          },
+          "status": {
+            "type": "string",
+            "description": "Stored production status; may differ from the scheduled/held status returned immediately by POST /cards."
+          },
+          "held_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "recipient": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "line1": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "line2": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "city": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "state": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "zip": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "country": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "line1",
+              "line2",
+              "city",
+              "state",
+              "zip",
+              "country"
+            ]
+          },
+          "handwriting": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "arrives_between": {
+            "$ref": "#/components/schemas/ArrivalWindow"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "step": {
+                  "type": "string",
+                  "enum": [
+                    "card_stock_prepared",
+                    "card_written",
+                    "envelope_addressed",
+                    "packed",
+                    "stamped",
+                    "posted"
+                  ]
+                },
+                "status": {
+                  "type": "string"
+                },
+                "completed_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "step",
+                "status",
+                "completed_at"
+              ]
+            }
+          },
+          "reference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mailed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "status",
+          "held_reason",
+          "recipient",
+          "handwriting",
+          "arrives_between",
+          "steps",
+          "reference",
+          "mailed_at",
+          "created_at",
+          "url"
+        ],
+        "example": {
+          "id": "SC-EXAMPLE",
+          "object": "card",
+          "status": "pending",
+          "held_reason": null,
+          "recipient": {
+            "name": "Taylor Example",
+            "line1": "123 Example Lane",
+            "line2": null,
+            "city": "Example City",
+            "state": "TX",
+            "zip": "00000",
+            "country": "US"
+          },
+          "handwriting": "agnes",
+          "arrives_between": {
+            "earliest": "2026-10-12",
+            "latest": "2026-10-16"
+          },
+          "steps": [
+            {
+              "step": "card_stock_prepared",
+              "status": "pending",
+              "completed_at": null
+            },
+            {
+              "step": "card_written",
+              "status": "pending",
+              "completed_at": null
+            },
+            {
+              "step": "envelope_addressed",
+              "status": "pending",
+              "completed_at": null
+            },
+            {
+              "step": "packed",
+              "status": "pending",
+              "completed_at": null
+            },
+            {
+              "step": "stamped",
+              "status": "pending",
+              "completed_at": null
+            },
+            {
+              "step": "posted",
+              "status": "pending",
+              "completed_at": null
+            }
+          ],
+          "reference": "example-order-1042",
+          "mailed_at": null,
+          "created_at": "2026-10-01T12:00:00Z",
+          "url": "https://scribblecards.com/app/orders/SC-EXAMPLE"
+        }
+      },
+      "CancelledCard": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "object": {
+            "type": "string",
+            "const": "card"
+          },
+          "status": {
+            "type": "string",
+            "const": "cancelled"
+          },
+          "cancelled": {
+            "type": "boolean",
+            "const": true
+          },
+          "credits_refunded": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "status",
+          "cancelled",
+          "credits_refunded",
+          "note"
+        ]
+      },
+      "Account": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "string",
+            "const": "account"
+          },
+          "organization": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "default_handwriting": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "default_handwriting"
+            ]
+          },
+          "key": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "prefix": {
+                "type": "string",
+                "description": "Visible key prefix only; not a usable credential."
+              },
+              "scopes": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ApiScope"
+                }
+              }
+            },
+            "required": [
+              "name",
+              "prefix",
+              "scopes"
+            ]
+          },
+          "credits_available": {
+            "type": "integer"
+          },
+          "can_send_cards": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "object",
+          "organization",
+          "key",
+          "credits_available",
+          "can_send_cards"
+        ]
+      },
+      "Design": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "object": {
+            "type": "string",
+            "const": "design"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "preview_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "name",
+          "kind",
+          "source",
+          "preview_url",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "DesignList": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "string",
+            "const": "list"
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Design"
+            }
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "object",
+          "has_more",
+          "data",
+          "note"
+        ]
+      },
+      "Handwriting": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "object": {
+            "type": "string",
+            "const": "handwriting"
+          },
+          "name": {
+            "type": "string"
+          },
+          "style": {
+            "type": "string",
+            "enum": [
+              "Everyday",
+              "Quick",
+              "Flowing",
+              "Print",
+              "Classic",
+              "Wildcard"
+            ]
+          },
+          "is_default": {
+            "type": "boolean"
+          },
+          "sample_font_url": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "name",
+          "style",
+          "is_default",
+          "sample_font_url"
+        ]
+      },
+      "HandwritingList": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "string",
+            "const": "list"
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Handwriting"
+            }
+          },
+          "default": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "styles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "Everyday",
+                "Quick",
+                "Flowing",
+                "Print",
+                "Classic",
+                "Wildcard"
+              ]
+            }
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "object",
+          "has_more",
+          "data",
+          "default",
+          "styles",
+          "note"
+        ]
+      },
+      "Credits": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "string",
+            "const": "credit_balance"
+          },
+          "available": {
+            "type": "integer"
+          },
+          "balance": {
+            "type": "integer"
+          },
+          "reserved_for_campaigns": {
+            "type": "integer"
+          },
+          "cards_you_can_send": {
+            "type": "integer"
+          },
+          "top_up_url": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "object",
+          "available",
+          "balance",
+          "reserved_for_campaigns",
+          "cards_you_can_send",
+          "top_up_url"
+        ]
+      },
+      "ContactAddress": {
+        "type": "object",
+        "properties": {
+          "line1": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "line2": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "city": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "zip": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "country": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "line1",
+          "line2",
+          "city",
+          "state",
+          "zip",
+          "country",
+          "status"
+        ]
+      },
+      "Contact": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "object": {
+            "type": "string",
+            "const": "contact"
+          },
+          "external_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "first_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "last_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "company": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "job_title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "address": {
+            "$ref": "#/components/schemas/ContactAddress"
+          },
+          "birthday": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Month and day, MM-DD."
+          },
+          "work_anniversary": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "external_id",
+          "name",
+          "first_name",
+          "last_name",
+          "company",
+          "job_title",
+          "email",
+          "address",
+          "birthday",
+          "work_anniversary",
+          "created_at",
+          "updated_at"
+        ],
+        "example": {
+          "id": "00000000-0000-4000-8000-000000000042",
+          "object": "contact",
+          "external_id": "example-contact-1042",
+          "name": "Taylor Example",
+          "first_name": "Taylor",
+          "last_name": "Example",
+          "company": null,
+          "job_title": null,
+          "email": "taylor@example.com",
+          "address": {
+            "line1": null,
+            "line2": null,
+            "city": null,
+            "state": null,
+            "zip": null,
+            "country": "US",
+            "status": "unverified"
+          },
+          "birthday": null,
+          "work_anniversary": null,
+          "created_at": "2026-10-01T12:00:00Z",
+          "updated_at": "2026-10-01T12:00:00Z"
+        }
+      },
+      "ContactList": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "string",
+            "const": "list"
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Contact"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Pass this id as starting_after. Null means no further page is indicated."
+          }
+        },
+        "required": [
+          "object",
+          "has_more",
+          "data",
+          "next_cursor"
+        ]
+      },
+      "UpsertContactRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "first_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "last_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "external_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "company": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "job_title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "address": {
+            "type": "object",
+            "properties": {
+              "line1": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "line2": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "city": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "state": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "zip": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "country": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [],
+            "description": "Optional postal address; country defaults to US and state/country are uppercased."
+          },
+          "birthday": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "MM-DD or YYYY-MM-DD. Only month and day are stored."
+          },
+          "work_anniversary": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Full anniversary date, YYYY-MM-DD."
+          }
+        },
+        "required": [],
+        "anyOf": [
+          {
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          {
+            "required": [
+              "first_name"
+            ],
+            "properties": {
+              "first_name": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          {
+            "required": [
+              "last_name"
+            ],
+            "properties": {
+              "last_name": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        ],
+        "description": "Supply name or at least one of first_name/last_name. With name alone, the first word becomes first_name and the remaining words last_name. An existing external_id updates that contact; omitted fields are written as null/defaults rather than preserved. Without external_id this inserts a new contact, even if the email already exists."
+      },
+      "ImportContact": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "first_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "last_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "company": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "job_title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "line1": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "line2": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "city": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "zip": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "birthday": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "work_anniversary": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "external_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "custom_fields": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [],
+        "description": "Flat address fields, unlike POST /contacts. Country is always stored as US. Supply a name or first/last name. Invalid rows are reported in rejected. Birthday accepts MM-DD or YYYY-MM-DD; month/day are stored."
+      },
+      "ImportContactsRequest": {
+        "type": "object",
+        "properties": {
+          "contacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportContact"
+            },
+            "minItems": 1,
+            "maxItems": 500
+          },
+          "list_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Name of a contact list to create or reuse."
+          },
+          "list_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Existing list id; takes precedence over list_name."
+          }
+        },
+        "required": [
+          "contacts"
+        ]
+      },
+      "ImportResult": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "string",
+            "const": "import_result"
+          },
+          "received": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "created": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "updated": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "postable": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "missing_address": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "missing_birthday": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "suppressed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "rejected": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "row": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Zero-based input row index."
+                },
+                "name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "reason": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "row",
+                "name",
+                "reason"
+              ]
+            }
+          },
+          "list": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "added": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "added"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "object",
+          "received",
+          "created",
+          "updated",
+          "postable",
+          "missing_address",
+          "missing_birthday",
+          "suppressed",
+          "rejected",
+          "list",
+          "note"
+        ]
+      },
+      "BatchRecipient": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Full recipient name.",
+            "minLength": 2
+          },
+          "line1": {
+            "type": "string",
+            "description": "Street address.",
+            "minLength": 1
+          },
+          "line2": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "city": {
+            "type": "string",
+            "minLength": 1
+          },
+          "state": {
+            "type": "string",
+            "description": "Valid two-letter US state, territory or military code. Case is ignored after trimming.",
+            "pattern": "^\\s*(?:[Aa][Ll]|[Aa][Kk]|[Aa][Zz]|[Aa][Rr]|[Cc][Aa]|[Cc][Oo]|[Cc][Tt]|[Dd][Ee]|[Dd][Cc]|[Ff][Ll]|[Gg][Aa]|[Hh][Ii]|[Ii][Dd]|[Ii][Ll]|[Ii][Nn]|[Ii][Aa]|[Kk][Ss]|[Kk][Yy]|[Ll][Aa]|[Mm][Ee]|[Mm][Dd]|[Mm][Aa]|[Mm][Ii]|[Mm][Nn]|[Mm][Ss]|[Mm][Oo]|[Mm][Tt]|[Nn][Ee]|[Nn][Vv]|[Nn][Hh]|[Nn][Jj]|[Nn][Mm]|[Nn][Yy]|[Nn][Cc]|[Nn][Dd]|[Oo][Hh]|[Oo][Kk]|[Oo][Rr]|[Pp][Aa]|[Rr][Ii]|[Ss][Cc]|[Ss][Dd]|[Tt][Nn]|[Tt][Xx]|[Uu][Tt]|[Vv][Tt]|[Vv][Aa]|[Ww][Aa]|[Ww][Vv]|[Ww][Ii]|[Ww][Yy]|[Pp][Rr]|[Vv][Ii]|[Gg][Uu]|[Aa][Ss]|[Mm][Pp]|[Ff][Mm]|[Mm][Hh]|[Pp][Ww]|[Aa][Aa]|[Aa][Ee]|[Aa][Pp])\\s*$"
+          },
+          "zip": {
+            "type": "string",
+            "description": "US ZIP or ZIP+4.",
+            "pattern": "^\\d{5}(-\\d{4})?$"
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional email used for the do-not-mail check. It is not written on the card."
+          },
+          "merge": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "line1",
+          "city",
+          "state",
+          "zip"
+        ],
+        "description": "A US recipient. Invalid address rows are reported as blocked while other rows can be prepared."
+      },
+      "PrepareBatchRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "Message template; use {{token}} for recipient merge fields.",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "fallbacks": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "signature": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "recipients": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BatchRecipient"
+            },
+            "minItems": 1,
+            "maxItems": 1000
+          },
+          "design_id": {
+            "$ref": "#/components/schemas/DesignChoice"
+          },
+          "handwriting": {
+            "$ref": "#/components/schemas/HandwritingChoice"
+          },
+          "arrive_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Requested arrival date in YYYY-MM-DD form.",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "return_address_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Saved return address id belonging to this account."
+          }
+        },
+        "required": [
+          "message",
+          "recipients"
+        ]
+      },
+      "PreparedBatch": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "object": {
+            "type": "string",
+            "const": "batch"
+          },
+          "status": {
+            "type": "string",
+            "const": "draft"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ready": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "blocked": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Number of blocked rows reported in problems; currently capped at 25, so ready + blocked need not equal input size."
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "reasons": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "detail": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "name",
+                "reasons",
+                "detail"
+              ]
+            },
+            "maxItems": 25
+          },
+          "samples": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "message"
+              ]
+            },
+            "maxItems": 3
+          },
+          "credits_required": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "credits_available": {
+            "type": "integer"
+          },
+          "needs_approval": {
+            "type": "boolean"
+          },
+          "arrives_between": {
+            "$ref": "#/components/schemas/ArrivalWindow"
+          },
+          "handwriting": {
+            "type": "string"
+          },
+          "send_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "status",
+          "name",
+          "ready",
+          "blocked",
+          "problems",
+          "samples",
+          "credits_required",
+          "credits_available",
+          "needs_approval",
+          "arrives_between",
+          "handwriting",
+          "send_url",
+          "url",
+          "note"
+        ]
+      },
+      "BatchListItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "object": {
+            "type": "string",
+            "const": "batch"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "cards": {
+            "type": "integer"
+          },
+          "arrive_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "name",
+          "status",
+          "cards",
+          "arrive_by",
+          "created_at",
+          "url"
+        ]
+      },
+      "BatchList": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "string",
+            "const": "list"
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BatchListItem"
+            }
+          }
+        },
+        "required": [
+          "object",
+          "has_more",
+          "data"
+        ]
+      },
+      "SubmittedBatch": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "object": {
+            "type": "string",
+            "const": "batch"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "pending_approval"
+            ]
+          },
+          "cards": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "credits_used": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "arrives_between": {
+            "$ref": "#/components/schemas/ArrivalWindow"
+          },
+          "note": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "status",
+          "cards",
+          "credits_used",
+          "arrives_between",
+          "note",
+          "url"
+        ]
+      },
+      "EmptyObject": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "description": "Send an empty JSON object: {}."
+      },
+      "CreateAutomationRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "birthday",
+              "work_anniversary",
+              "date_field"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "Message template.",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "fallbacks": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "list_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Saved contact-list id; omission watches all contacts."
+          },
+          "design_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Saved design id belonging to this account. card:<slug> is not supported on this operation."
+          },
+          "handwriting": {
+            "$ref": "#/components/schemas/HandwritingChoice"
+          },
+          "signature": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "date_field": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Custom contact field to watch. Required for trigger=date_field."
+          },
+          "annual_cap": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 1,
+            "description": "Maximum cards per year. Numeric values are floored; omit or null for no cap."
+          }
+        },
+        "required": [
+          "name",
+          "trigger",
+          "message"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "trigger": {
+                  "const": "date_field"
+                }
+              },
+              "required": [
+                "trigger"
+              ]
+            },
+            "then": {
+              "required": [
+                "date_field"
+              ],
+              "properties": {
+                "date_field": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        ]
+      },
+      "Automation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "object": {
+            "type": "string",
+            "const": "automation"
+          },
+          "name": {
+            "type": "string"
+          },
+          "trigger": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "audience": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Count with the required date and complete address fields among the measured contacts; not a deliverability guarantee or cap-adjusted annual send count."
+          },
+          "cannot_match": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "list": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "annual_cap": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "name",
+          "trigger",
+          "active",
+          "audience",
+          "cannot_match",
+          "list",
+          "annual_cap",
+          "message"
+        ]
+      },
+      "AutomationList": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "string",
+            "const": "list"
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Automation"
+            }
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "object",
+          "has_more",
+          "data",
+          "note"
+        ]
+      },
+      "CreatedAutomation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "object": {
+            "type": "string",
+            "const": "automation"
+          },
+          "name": {
+            "type": "string"
+          },
+          "trigger": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean",
+            "const": false
+          },
+          "audience": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Count with the required date and complete address fields among the measured contacts; not a deliverability guarantee or cap-adjusted annual send count."
+          },
+          "cannot_match": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "list": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "annual_cap": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "warning": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "activate_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "name",
+          "trigger",
+          "active",
+          "audience",
+          "cannot_match",
+          "list",
+          "annual_cap",
+          "warning",
+          "activate_url",
+          "note"
+        ]
+      },
+      "AutomationState": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "object": {
+            "type": "string",
+            "const": "automation"
+          },
+          "name": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "audience": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "name",
+          "active",
+          "audience",
+          "note"
+        ]
+      },
+      "WebhookEventType": {
+        "type": "string",
+        "enum": [
+          "card.created",
+          "card.written",
+          "card.mailed",
+          "card.held",
+          "card.cancelled"
+        ]
+      },
+      "WebhookEvents": {
+        "anyOf": [
+          {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WebhookEventType"
+            }
+          },
+          {
+            "type": "string",
+            "const": "all"
+          }
+        ],
+        "description": "An event array, or the string all when no event restriction was stored."
+      },
+      "WebhookEndpoint": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "object": {
+            "type": "string",
+            "const": "webhook_endpoint"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "events": {
+            "$ref": "#/components/schemas/WebhookEvents"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "disabled_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "disabled_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "consecutive_failures": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "last_success_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "last_failure_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "url",
+          "events",
+          "active",
+          "description",
+          "disabled_at",
+          "disabled_reason",
+          "consecutive_failures",
+          "last_success_at",
+          "last_failure_at",
+          "created_at"
+        ]
+      },
+      "WebhookList": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "string",
+            "const": "list"
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WebhookEndpoint"
+            }
+          }
+        },
+        "required": [
+          "object",
+          "has_more",
+          "data"
+        ]
+      },
+      "RegisterWebhookRequest": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "HTTPS callback URL, not scribblecards.com or its subdomains.",
+            "format": "uri",
+            "pattern": "^https://"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WebhookEventType"
+            },
+            "description": "Omit or use [] to receive every current and future event type."
+          }
+        },
+        "required": [
+          "url"
+        ]
+      },
+      "RegisteredWebhook": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "object": {
+            "type": "string",
+            "const": "webhook_endpoint"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "events": {
+            "$ref": "#/components/schemas/WebhookEvents"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "signing_secret": {
+            "type": "string",
+            "description": "One-time secret for verifying signatures. Store securely; it is not returned by GET /webhooks."
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "url",
+          "events",
+          "active",
+          "created_at",
+          "signing_secret",
+          "note"
+        ]
+      },
+      "ExistingWebhook": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "object": {
+            "type": "string",
+            "const": "webhook_endpoint"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "events": {
+            "$ref": "#/components/schemas/WebhookEvents"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "signing_secret": {
+            "type": "null"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "url",
+          "events",
+          "active",
+          "signing_secret",
+          "note"
+        ]
+      },
+      "DeletedWebhook": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "object": {
+            "type": "string",
+            "const": "webhook_endpoint"
+          },
+          "deleted": {
+            "type": "boolean",
+            "const": true
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "deleted"
+        ]
+      },
+      "CardEventData": {
+        "type": "object",
+        "properties": {
+          "card": {
+            "type": "string"
+          },
+          "reference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "recipient": {
+            "$ref": "#/components/schemas/RecipientSummary"
+          },
+          "handwriting": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "arrives_between": {
+            "$ref": "#/components/schemas/ArrivalWindow"
+          },
+          "held_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mailed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "credits_refunded": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "card",
+          "reference",
+          "status",
+          "recipient",
+          "handwriting",
+          "arrives_between",
+          "held_reason",
+          "mailed_at",
+          "url"
+        ]
+      },
+      "CardEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/WebhookEventType"
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CardEventData"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "created",
+          "data"
+        ]
+      },
+      "HookRecipient": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Full recipient name.",
+            "minLength": 1
+          },
+          "line1": {
+            "type": "string",
+            "description": "Street address.",
+            "minLength": 1
+          },
+          "line2": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "city": {
+            "type": "string",
+            "minLength": 1
+          },
+          "state": {
+            "type": "string",
+            "description": "Valid two-letter US state, territory or military code. Case is ignored after trimming.",
+            "pattern": "^\\s*(?:[Aa][Ll]|[Aa][Kk]|[Aa][Zz]|[Aa][Rr]|[Cc][Aa]|[Cc][Oo]|[Cc][Tt]|[Dd][Ee]|[Dd][Cc]|[Ff][Ll]|[Gg][Aa]|[Hh][Ii]|[Ii][Dd]|[Ii][Ll]|[Ii][Nn]|[Ii][Aa]|[Kk][Ss]|[Kk][Yy]|[Ll][Aa]|[Mm][Ee]|[Mm][Dd]|[Mm][Aa]|[Mm][Ii]|[Mm][Nn]|[Mm][Ss]|[Mm][Oo]|[Mm][Tt]|[Nn][Ee]|[Nn][Vv]|[Nn][Hh]|[Nn][Jj]|[Nn][Mm]|[Nn][Yy]|[Nn][Cc]|[Nn][Dd]|[Oo][Hh]|[Oo][Kk]|[Oo][Rr]|[Pp][Aa]|[Rr][Ii]|[Ss][Cc]|[Ss][Dd]|[Tt][Nn]|[Tt][Xx]|[Uu][Tt]|[Vv][Tt]|[Vv][Aa]|[Ww][Aa]|[Ww][Vv]|[Ww][Ii]|[Ww][Yy]|[Pp][Rr]|[Vv][Ii]|[Gg][Uu]|[Aa][Ss]|[Mm][Pp]|[Ff][Mm]|[Mm][Hh]|[Pp][Ww]|[Aa][Aa]|[Aa][Ee]|[Aa][Pp])\\s*$"
+          },
+          "zip": {
+            "type": "string",
+            "description": "US ZIP or ZIP+4.",
+            "pattern": "^\\d{5}(-\\d{4})?$"
+          },
+          "country": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "US or USA, case insensitive after trimming. Omit or null for US. Other names, including United States, are rejected.",
+            "pattern": "^\\s*[Uu][Ss](?:[Aa])?\\s*$"
+          },
+          "first_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "last_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "address1": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "address2": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "postal_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [],
+        "description": "Supply name or first_name/last_name, line1 or address1, city, state, and zip or postal_code. Country defaults to US."
+      },
+      "FireHookRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Full recipient name.",
+            "minLength": 1
+          },
+          "line1": {
+            "type": "string",
+            "description": "Street address.",
+            "minLength": 1
+          },
+          "line2": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "city": {
+            "type": "string",
+            "minLength": 1
+          },
+          "state": {
+            "type": "string",
+            "description": "Valid two-letter US state, territory or military code. Case is ignored after trimming.",
+            "pattern": "^\\s*(?:[Aa][Ll]|[Aa][Kk]|[Aa][Zz]|[Aa][Rr]|[Cc][Aa]|[Cc][Oo]|[Cc][Tt]|[Dd][Ee]|[Dd][Cc]|[Ff][Ll]|[Gg][Aa]|[Hh][Ii]|[Ii][Dd]|[Ii][Ll]|[Ii][Nn]|[Ii][Aa]|[Kk][Ss]|[Kk][Yy]|[Ll][Aa]|[Mm][Ee]|[Mm][Dd]|[Mm][Aa]|[Mm][Ii]|[Mm][Nn]|[Mm][Ss]|[Mm][Oo]|[Mm][Tt]|[Nn][Ee]|[Nn][Vv]|[Nn][Hh]|[Nn][Jj]|[Nn][Mm]|[Nn][Yy]|[Nn][Cc]|[Nn][Dd]|[Oo][Hh]|[Oo][Kk]|[Oo][Rr]|[Pp][Aa]|[Rr][Ii]|[Ss][Cc]|[Ss][Dd]|[Tt][Nn]|[Tt][Xx]|[Uu][Tt]|[Vv][Tt]|[Vv][Aa]|[Ww][Aa]|[Ww][Vv]|[Ww][Ii]|[Ww][Yy]|[Pp][Rr]|[Vv][Ii]|[Gg][Uu]|[Aa][Ss]|[Mm][Pp]|[Ff][Mm]|[Mm][Hh]|[Pp][Ww]|[Aa][Aa]|[Aa][Ee]|[Aa][Pp])\\s*$"
+          },
+          "zip": {
+            "type": "string",
+            "description": "US ZIP or ZIP+4.",
+            "pattern": "^\\d{5}(-\\d{4})?$"
+          },
+          "country": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "US or USA, case insensitive after trimming. Omit or null for US. Other names, including United States, are rejected.",
+            "pattern": "^\\s*[Uu][Ss](?:[Aa])?\\s*$"
+          },
+          "first_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "last_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "address1": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "address2": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "postal_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "recipient": {
+            "$ref": "#/components/schemas/HookRecipient"
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Finished text. If omitted, the saved hook template is merged from the payload."
+          },
+          "handwriting": {
+            "$ref": "#/components/schemas/HandwritingChoice"
+          },
+          "design_id": {
+            "$ref": "#/components/schemas/DesignChoice"
+          },
+          "arrive_on": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Fallback reference when reference is absent."
+          },
+          "idempotency_key": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Body fallback for the idempotency header.",
+            "maxLength": 255
+          }
+        },
+        "required": [],
+        "description": "Recipient fields may be top-level or inside recipient. A nested recipient takes precedence. Additional fields can supply saved template tokens. Configure the hook in Scribble Integrations first; the URL token is the credential.",
+        "additionalProperties": true
+      },
+      "HookCreatedCard": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "object": {
+            "type": "string",
+            "const": "card"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "held"
+            ]
+          },
+          "held_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "handwriting": {
+            "type": "string"
+          },
+          "arrives_between": {
+            "$ref": "#/components/schemas/ArrivalWindow"
+          },
+          "reference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "credits_remaining": {
+            "type": "integer"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "status",
+          "held_reason",
+          "handwriting",
+          "arrives_between",
+          "reference",
+          "credits_remaining",
+          "url"
+        ]
+      },
+      "HookProbe": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "string",
+            "const": "inbound_hook"
+          },
+          "ready": {
+            "type": "boolean",
+            "const": true
+          },
+          "message": {
+            "type": "string"
+          },
+          "example": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "line1": {
+                "type": "string"
+              },
+              "city": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string"
+              },
+              "zip": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "line1",
+              "city",
+              "state",
+              "zip",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "object",
+          "ready",
+          "message",
+          "example"
+        ]
+      },
+      "DiscoveryEndpoint": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "path",
+          "scope",
+          "summary"
+        ]
+      },
+      "Discovery": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "authentication": {
+            "type": "object",
+            "properties": {
+              "scheme": {
+                "type": "string"
+              },
+              "header": {
+                "type": "string"
+              },
+              "create_a_key": {
+                "type": "string"
+              },
+              "test_a_key": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "scheme",
+              "header",
+              "create_a_key",
+              "test_a_key",
+              "note"
+            ]
+          },
+          "idempotency": {
+            "type": "object",
+            "properties": {
+              "header": {
+                "type": "string"
+              },
+              "applies_to": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "window": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              },
+              "no_key": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "header",
+              "applies_to",
+              "window",
+              "note",
+              "no_key"
+            ]
+          },
+          "the_card": {
+            "type": "object",
+            "properties": {
+              "front": {
+                "type": "string"
+              },
+              "inside": {
+                "type": "string"
+              },
+              "merge_fields": {
+                "type": "string"
+              },
+              "handwriting": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "front",
+              "inside",
+              "merge_fields",
+              "handwriting"
+            ]
+          },
+          "endpoints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscoveryEndpoint"
+            }
+          },
+          "webhooks": {
+            "type": "object",
+            "properties": {
+              "summary": {
+                "type": "string"
+              },
+              "header": {
+                "type": "string"
+              },
+              "signed_string": {
+                "type": "string"
+              },
+              "events": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "ordering": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "summary",
+              "header",
+              "signed_string",
+              "events",
+              "ordering"
+            ]
+          },
+          "do_not_mail": {
+            "type": "object",
+            "properties": {
+              "summary": {
+                "type": "string"
+              },
+              "matched_on": {
+                "type": "string"
+              },
+              "refusal": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "summary",
+              "matched_on",
+              "refusal",
+              "note"
+            ]
+          },
+          "approval": {
+            "type": "object",
+            "properties": {
+              "summary": {
+                "type": "string"
+              },
+              "behaviour": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "summary",
+              "behaviour"
+            ]
+          },
+          "mcp": {
+            "type": "object",
+            "properties": {
+              "summary": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "transport": {
+                "type": "string"
+              },
+              "authorization": {
+                "type": "string"
+              },
+              "openid_connect": {
+                "type": "object",
+                "properties": {
+                  "summary": {
+                    "type": "string"
+                  },
+                  "discovery": {
+                    "type": "string"
+                  },
+                  "jwks": {
+                    "type": "string"
+                  },
+                  "userinfo": {
+                    "type": "string"
+                  },
+                  "scopes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "id_token": {
+                    "type": "string"
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "summary",
+                  "discovery",
+                  "jwks",
+                  "userinfo",
+                  "scopes",
+                  "id_token",
+                  "note"
+                ]
+              },
+              "docs": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "summary",
+              "url",
+              "transport",
+              "authorization",
+              "openid_connect",
+              "docs"
+            ]
+          },
+          "errors": {
+            "type": "object",
+            "properties": {
+              "shape": {
+                "type": "object",
+                "properties": {
+                  "error": {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string"
+                      },
+                      "message": {
+                        "type": "string"
+                      },
+                      "docs": {
+                        "type": "string"
+                      },
+                      "request_id": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "message",
+                      "docs",
+                      "request_id"
+                    ]
+                  }
+                },
+                "required": [
+                  "error"
+                ]
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "shape",
+              "note"
+            ]
+          },
+          "docs": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "name",
+          "version",
+          "description",
+          "authentication",
+          "idempotency",
+          "the_card",
+          "endpoints",
+          "webhooks",
+          "do_not_mail",
+          "approval",
+          "mcp",
+          "errors",
+          "docs"
+        ]
+      },
+      "AuthenticatedError": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Error"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        ],
+        "description": "Error envelope for routes authenticated with an API key."
+      }
+    },
+    "parameters": {
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "description": "Use a unique key for each logical request. The same body and key on the same endpoint and account replay the original 2xx or 422 outcome during the configured 24-hour retention window. Reusing a key with a different body returns 422 idempotency_key_reused; an in-progress request returns 409 request_in_progress with Retry-After: 5. Other error statuses release the claim. X-Idempotency-Key is also accepted; Idempotency-Key takes precedence. Keys are trimmed. Expired entries are removed by periodic cleanup; a request can execute again once its entry is removed. This is not permanent deduplication."
+      },
+      "StartingAfter": {
+        "name": "starting_after",
+        "in": "query",
+        "schema": {
+          "type": "string"
+        },
+        "description": "The last item id from the preceding page. Results are newest first. Unknown ids return 400 invalid_cursor. The current cursor uses creation time only; records sharing that timestamp can be skipped at a page boundary."
+      },
+      "ListLimit": {
+        "name": "limit",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 50
+        },
+        "description": "Positive page size. Omitted, nonnumeric or nonpositive values use 50; values above 200 are clamped; positive decimals are floored."
+      },
+      "DesignLimit": {
+        "name": "limit",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 100
+        },
+        "description": "Positive page size. Omitted, nonnumeric or nonpositive values use 100; values above 200 are clamped; positive decimals are floored."
+      },
+      "BatchLimit": {
+        "name": "limit",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20
+        },
+        "description": "Positive page size. Omitted, nonnumeric or nonpositive values use 20; values above 100 are clamped; positive decimals are floored."
+      },
+      "WebhookLimit": {
+        "name": "limit",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 50
+        },
+        "description": "Positive page size. Omitted, nonnumeric or nonpositive values use 50; values above 100 are clamped; positive decimals are floored."
+      }
+    },
+    "responses": {
+      "400": {
+        "description": "Invalid JSON object, cursor, id, or idempotency key.",
+        "headers": {
+          "x-request-id": {
+            "$ref": "#/components/headers/RequestId"
+          },
+          "x-ratelimit-limit": {
+            "$ref": "#/components/headers/RateLimit"
+          },
+          "x-ratelimit-remaining": {
+            "$ref": "#/components/headers/RateRemaining"
+          },
+          "x-ratelimit-reset": {
+            "$ref": "#/components/headers/RateReset"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AuthenticatedError"
+            }
+          }
+        }
+      },
+      "401": {
+        "description": "API key missing, malformed, invalid, or revoked.",
+        "headers": {
+          "x-request-id": {
+            "$ref": "#/components/headers/RequestId"
+          },
+          "x-ratelimit-limit": {
+            "$ref": "#/components/headers/RateLimit"
+          },
+          "x-ratelimit-remaining": {
+            "$ref": "#/components/headers/RateRemaining"
+          },
+          "x-ratelimit-reset": {
+            "$ref": "#/components/headers/RateReset"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AuthenticatedError"
+            }
+          }
+        }
+      },
+      "402": {
+        "description": "Insufficient prepaid credits.",
+        "headers": {
+          "x-request-id": {
+            "$ref": "#/components/headers/RequestId"
+          },
+          "x-ratelimit-limit": {
+            "$ref": "#/components/headers/RateLimit"
+          },
+          "x-ratelimit-remaining": {
+            "$ref": "#/components/headers/RateRemaining"
+          },
+          "x-ratelimit-reset": {
+            "$ref": "#/components/headers/RateReset"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AuthenticatedError"
+            }
+          }
+        }
+      },
+      "403": {
+        "description": "The key lacks a required scope.",
+        "headers": {
+          "x-request-id": {
+            "$ref": "#/components/headers/RequestId"
+          },
+          "x-ratelimit-limit": {
+            "$ref": "#/components/headers/RateLimit"
+          },
+          "x-ratelimit-remaining": {
+            "$ref": "#/components/headers/RateRemaining"
+          },
+          "x-ratelimit-reset": {
+            "$ref": "#/components/headers/RateReset"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AuthenticatedError"
+            }
+          }
+        }
+      },
+      "404": {
+        "description": "The requested resource does not belong to this account or does not exist.",
+        "headers": {
+          "x-request-id": {
+            "$ref": "#/components/headers/RequestId"
+          },
+          "x-ratelimit-limit": {
+            "$ref": "#/components/headers/RateLimit"
+          },
+          "x-ratelimit-remaining": {
+            "$ref": "#/components/headers/RateRemaining"
+          },
+          "x-ratelimit-reset": {
+            "$ref": "#/components/headers/RateReset"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AuthenticatedError"
+            }
+          }
+        }
+      },
+      "409": {
+        "description": "The operation conflicts with the current resource state, or the idempotent request is still in progress.",
+        "headers": {
+          "x-request-id": {
+            "$ref": "#/components/headers/RequestId"
+          },
+          "x-ratelimit-limit": {
+            "$ref": "#/components/headers/RateLimit"
+          },
+          "x-ratelimit-remaining": {
+            "$ref": "#/components/headers/RateRemaining"
+          },
+          "x-ratelimit-reset": {
+            "$ref": "#/components/headers/RateReset"
+          },
+          "retry-after": {
+            "$ref": "#/components/headers/RetryAfter"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AuthenticatedError"
+            }
+          }
+        }
+      },
+      "415": {
+        "description": "Send Content-Type: application/json.",
+        "headers": {
+          "x-request-id": {
+            "$ref": "#/components/headers/RequestId"
+          },
+          "x-ratelimit-limit": {
+            "$ref": "#/components/headers/RateLimit"
+          },
+          "x-ratelimit-remaining": {
+            "$ref": "#/components/headers/RateRemaining"
+          },
+          "x-ratelimit-reset": {
+            "$ref": "#/components/headers/RateReset"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AuthenticatedError"
+            }
+          }
+        }
+      },
+      "422": {
+        "description": "The request cannot be used. Read error.code and error.message for the field or business rule that failed.",
+        "headers": {
+          "x-request-id": {
+            "$ref": "#/components/headers/RequestId"
+          },
+          "x-ratelimit-limit": {
+            "$ref": "#/components/headers/RateLimit"
+          },
+          "x-ratelimit-remaining": {
+            "$ref": "#/components/headers/RateRemaining"
+          },
+          "x-ratelimit-reset": {
+            "$ref": "#/components/headers/RateReset"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AuthenticatedError"
+            }
+          }
+        }
+      },
+      "429": {
+        "description": "This key has exceeded its request rate. Retry after the indicated delay.",
+        "headers": {
+          "x-request-id": {
+            "$ref": "#/components/headers/RequestId"
+          },
+          "x-ratelimit-limit": {
+            "$ref": "#/components/headers/RateLimit"
+          },
+          "x-ratelimit-remaining": {
+            "$ref": "#/components/headers/RateRemaining"
+          },
+          "x-ratelimit-reset": {
+            "$ref": "#/components/headers/RateReset"
+          },
+          "retry-after": {
+            "$ref": "#/components/headers/RetryAfter"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AuthenticatedError"
+            }
+          }
+        }
+      },
+      "500": {
+        "description": "The request could not be completed.",
+        "headers": {
+          "x-request-id": {
+            "$ref": "#/components/headers/RequestId"
+          },
+          "x-ratelimit-limit": {
+            "$ref": "#/components/headers/RateLimit"
+          },
+          "x-ratelimit-remaining": {
+            "$ref": "#/components/headers/RateRemaining"
+          },
+          "x-ratelimit-reset": {
+            "$ref": "#/components/headers/RateReset"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AuthenticatedError"
+            }
+          }
+        }
+      },
+      "503": {
+        "description": "A required service or design lookup is temporarily unavailable.",
+        "headers": {
+          "x-request-id": {
+            "$ref": "#/components/headers/RequestId"
+          },
+          "x-ratelimit-limit": {
+            "$ref": "#/components/headers/RateLimit"
+          },
+          "x-ratelimit-remaining": {
+            "$ref": "#/components/headers/RateRemaining"
+          },
+          "x-ratelimit-reset": {
+            "$ref": "#/components/headers/RateReset"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AuthenticatedError"
+            }
+          }
+        }
+      }
+    },
+    "headers": {
+      "RequestId": {
+        "description": "Request identifier.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "RateLimit": {
+        "description": "Requests allowed per minute for this key.",
+        "schema": {
+          "type": "integer"
+        }
+      },
+      "RateRemaining": {
+        "description": "Requests left in the current minute.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "RateReset": {
+        "description": "UTC Unix timestamp in seconds when the rate window resets.",
+        "schema": {
+          "type": "integer"
+        }
+      },
+      "RetryAfter": {
+        "description": "Seconds to wait before retrying.",
+        "schema": {
+          "type": "integer"
+        }
+      },
+      "IdempotentReplay": {
+        "description": "Present with value true when an API-key route returns a cached response.",
+        "schema": {
+          "type": "string",
+          "const": "true"
+        }
+      }
+    }
+  }
+}
