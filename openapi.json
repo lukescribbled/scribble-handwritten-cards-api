@@ -1,11 +1,11 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Scribble API",
-    "version": "v1-2026-09-08",
-    "description": "Send real handwritten greeting cards. A machine writes the message with a real pen, and Scribble posts the card to a US address. Sending a scheduled card costs one prepaid credit; a held card is not charged. There is no sandbox or test-key mode. Start with GET /me to check a connection without sending anything. Create an API key in your Scribble account under Integrations. The default limit is 120 authenticated requests per minute per key, with a fixed one-minute window; an account-specific key limit can differ. Scope requirements are listed on each operation. Optional string inputs are generally trimmed; null or blank strings usually mean omitted. This document describes the public v1 HTTP interface reviewed from source on September 8, 2026. Examples are fictional and are not requests to execute.",
+    "title": "Scribble Cards API",
+    "version": "v1-2026-12-06",
+    "description": "Send real handwritten greeting cards. A machine writes the message with a real pen, and Scribble Cards posts the card to a US address. Sending a scheduled card costs one prepaid credit; a held card is not charged. There is no sandbox or test-key mode. Start with GET /me to check a connection without sending anything. Create an API key in your Scribble Cards account under Integrations. The default limit is 120 authenticated requests per minute per key, with a fixed one-minute window; an account-specific key limit can differ. Scope requirements are listed on each operation. Optional string inputs are generally trimmed; null or blank strings usually mean omitted. This document describes the public v1 HTTP interface reviewed from source on December 6, 2026. Examples are fictional and are not requests to execute.",
     "contact": {
-      "name": "Scribble",
+      "name": "Scribble Cards",
       "url": "https://scribblecards.com",
       "email": "hello@scribblecards.com"
     }
@@ -17,7 +17,7 @@
     }
   ],
   "externalDocs": {
-    "description": "Scribble API documentation",
+    "description": "Scribble Cards API documentation",
     "url": "https://scribblecards.com/docs/api"
   },
   "security": [
@@ -56,7 +56,7 @@
         "tags": [
           "Cards"
         ],
-        "description": "Required API-key scope: cards:send. Creates a real physical card. Use an Idempotency-Key for retries. A held result is still HTTP 201. The supplied message must contain finished text; unresolved placeholders are refused before a card is created. Other production checks can return a held card without charging a credit.",
+        "description": "Required API-key scope: cards:send. Creates a real physical card. Use an Idempotency-Key for retries. A held result is still HTTP 201. The supplied message must contain finished text; unresolved placeholders are refused before a card is created. Other production checks can return a held card without charging a credit. Account-state refusals (402 no_credits, 409 no_return_address, 409 design_retired, 422 no_design_available, 422 design_not_a_card) are not remembered by Idempotency-Key, so the same request with the same key works once the account is fixed.",
         "responses": {
           "201": {
             "description": "A card was created. Inspect status: held cards are not charged; scheduled cards cost one credit.",
@@ -80,7 +80,7 @@
                   },
                   "reference": "example-order-1042",
                   "credits_remaining": 24,
-                  "note": "One credit was charged. Arrival is a window.",
+                  "note": "One credit was charged. Arrival is a window: we mark a card delivered only on a carrier scan.",
                   "url": "https://scribblecards.com/app/orders/SC-EXAMPLE"
                 }
               }
@@ -189,6 +189,8 @@
             "design_not_found"
           ],
           "409": [
+            "design_retired",
+            "no_return_address",
             "request_in_progress"
           ],
           "415": [
@@ -196,6 +198,7 @@
           ],
           "422": [
             "broken_merge_field",
+            "design_not_a_card",
             "idempotency_key_reused",
             "invalid_date",
             "invalid_recipient",
@@ -260,6 +263,9 @@
           "403": {
             "$ref": "#/components/responses/403"
           },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
           "429": {
             "$ref": "#/components/responses/429"
           },
@@ -281,9 +287,25 @@
             "name": "status",
             "in": "query",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "pending",
+                "queued",
+                "in_production",
+                "written",
+                "packed",
+                "posted",
+                "delivered",
+                "blocked",
+                "failed",
+                "cancelled",
+                "scheduled",
+                "held",
+                "mailed",
+                "canceled"
+              ]
             },
-            "description": "Exact stored status filter. Unknown strings are not validated and usually match no records."
+            "description": "Status filter, matched case-insensitively. A stored status (pending, queued, in_production, written, packed, posted, delivered, blocked, failed, cancelled) filters on itself. The words a send answers with also work: scheduled means pending or queued, held means blocked, and mailed means posted or delivered; canceled is the same as cancelled. Any other value returns 422 invalid_status."
           },
           {
             "name": "reference",
@@ -291,7 +313,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Exact stored reference filter. Send references longer than 200 characters are truncated in storage."
+            "description": "Exact match on the stored reference. References are stored up to 200 characters, so a longer value sent with a card is matched by its first 200 characters."
           }
         ],
         "x-error-codes": {
@@ -306,6 +328,9 @@
           ],
           "403": [
             "missing_scope"
+          ],
+          "422": [
+            "invalid_status"
           ],
           "429": [
             "rate_limited"
@@ -413,7 +438,7 @@
         "tags": [
           "Cards"
         ],
-        "description": "Required API-key scope: cards:send. Stops an eligible card and returns any refundable credit. Once production starts, cancellation can fail with 409; inspect error.card_status when supplied. The current eligible stored states are pending, queued and blocked. Already cancelled returns success with zero refunded credits.",
+        "description": "Required API-key scope: cards:send. Stops an eligible card and returns any refundable credit. The current eligible stored states are pending, queued and blocked. Once production starts, cancellation fails with 409 too_late_to_cancel; inspect error.card_status. That includes a card that reaches production while the cancel is running: it is not cancelled and no credit is returned. Cancelling one card from a batch releases the credit held for that card (credits_refunded 1). credits_refunded reports how much the available balance actually went up. Already cancelled returns success with zero refunded credits.",
         "responses": {
           "200": {
             "description": "Cancellation succeeded or the card was already cancelled.",
@@ -597,14 +622,14 @@
     "/designs": {
       "get": {
         "operationId": "listDesigns",
-        "summary": "List saved card designs",
+        "summary": "List usable card designs",
         "tags": [
           "Account"
         ],
-        "description": "Required API-key scope: cards:read OR cards:send. Use the returned id as design_id. has_more indicates a full result page, but this endpoint currently provides no continuation cursor.",
+        "description": "Required API-key scope: cards:read OR cards:send. Lists only designs a card can be sent with: card designs that have not been retired. Retired designs and letter layouts are left out. Use the returned id as design_id. has_more indicates a full result page, but this endpoint currently provides no continuation cursor.",
         "responses": {
           "200": {
-            "description": "Saved designs, newest first. No cursor parameter is implemented.",
+            "description": "Usable card designs (kind card, not retired), newest first. No cursor parameter is implemented.",
             "content": {
               "application/json": {
                 "schema": {
@@ -914,10 +939,10 @@
         "tags": [
           "Contacts"
         ],
-        "description": "Required API-key scope: contacts:write. Upserts only on external_id. Does not send a card. Optional phone is accepted but is not returned. Partial address records can be stored; storing a contact does not validate it for posting.",
+        "description": "Required API-key scope: contacts:write. Upserts only on external_id. An update changes only the fields sent: fields left out are kept, a field sent as null or \"\" is cleared, and \"address\": null clears the postal address. A name is still required on every call. Does not send a card. Partial address records can be stored; storing a contact does not validate it for posting.",
         "responses": {
           "200": {
-            "description": "Existing external_id updated.",
+            "description": "Existing external_id updated; only the fields sent were changed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1023,6 +1048,7 @@
           ],
           "422": [
             "invalid_birthday",
+            "invalid_work_anniversary",
             "missing_name"
           ],
           "429": [
@@ -1247,12 +1273,14 @@
             "return_address_not_found"
           ],
           "409": [
+            "design_retired",
             "request_in_progress"
           ],
           "415": [
             "unsupported_media_type"
           ],
           "422": [
+            "design_not_a_card",
             "idempotency_key_reused",
             "invalid_date",
             "invalid_recipients",
@@ -1367,7 +1395,7 @@
         "tags": [
           "Batches"
         ],
-        "description": "Required API-key scope: cards:send. Can schedule real cards and hold one credit per ready card. A batch over the account approval threshold returns pending_approval and needs an owner to approve it in the app. HTTP success confirms acceptance, not physical completion or delivery.",
+        "description": "Required API-key scope: cards:send. Can schedule real cards and hold one credit per ready card. A batch over the account approval threshold returns pending_approval and needs an owner to approve it in the app. No request body is needed: send nothing (no Content-Type is needed then) or an empty JSON object. A non-empty body must be JSON with Content-Type: application/json. Without a complete return address this returns 409 no_return_address, holds no credits and keeps the batch, so it can be sent again once the address is added. HTTP success confirms acceptance, not physical completion or delivery.",
         "responses": {
           "200": {
             "description": "The batch was scheduled, or placed in pending_approval without holding credits.",
@@ -1445,7 +1473,7 @@
           }
         ],
         "requestBody": {
-          "required": true,
+          "required": false,
           "content": {
             "application/json": {
               "schema": {
@@ -1453,7 +1481,8 @@
               },
               "example": {}
             }
-          }
+          },
+          "description": "Optional. Send no body at all, or {}. Any fields are ignored."
         },
         "x-error-codes": {
           "400": [
@@ -1479,6 +1508,8 @@
           ],
           "409": [
             "already_submitted",
+            "no_owner",
+            "no_return_address",
             "request_in_progress"
           ],
           "415": [
@@ -1945,10 +1976,10 @@
         "tags": [
           "Webhooks"
         ],
-        "description": "Required API-key scope: webhooks:manage. Scribble posts card events to this HTTPS URL. Registering an already-known URL does not update its events or reactivate it. Verify each payload using the signing secret and the scribble-signature header.",
+        "description": "Required API-key scope: webhooks:manage. Scribble Cards posts card events to this HTTPS URL. Registering a URL that is already registered returns 200 with signing_secret null; if that endpoint was switched off or had different events, it is switched back on (active true, failure count reset) and its events are set to the ones sent (omitted or [] means all). An endpoint is switched off automatically after 20 failed deliveries in a row; events that happen while it is off are not delivered later. Verify each payload using the signing secret and the scribble-signature header.",
         "responses": {
           "200": {
-            "description": "The exact callback URL was already registered; its settings are returned unchanged and its secret is not shown again.",
+            "description": "The exact callback URL was already registered. It is returned switched on, with its events set to the ones sent, and its secret is not shown again (signing_secret is null).",
             "content": {
               "application/json": {
                 "schema": {
@@ -2040,8 +2071,8 @@
           "cardEvent": {
             "{$request.body#/url}": {
               "post": {
-                "summary": "Receive a Scribble card event",
-                "description": "Verify HMAC-SHA256 of <timestamp>.<raw request body> using the signing_secret. The scribble-signature header contains t=<Unix timestamp>,v1=<hex signature>. Failed deliveries can be retried five more times; duplicates and out-of-order delivery are possible. There is no card.delivered event.",
+                "summary": "Receive a Scribble Cards card event",
+                "description": "Verify HMAC-SHA256 of <timestamp>.<raw request body> using the signing_secret. The scribble-signature header contains t=<Unix timestamp>,v1=<hex signature>. Failed deliveries can be retried five more times; duplicates and out-of-order delivery are possible. After 20 failed deliveries in a row the endpoint is switched off: while it is off, new events are not queued for it and queued retries are dropped, so those events are lost. Register the same URL again to switch it back on. There is no card.delivered event.",
                 "security": [],
                 "parameters": [
                   {
@@ -2100,7 +2131,8 @@
           ],
           "500": [
             "create_failed",
-            "internal_error"
+            "internal_error",
+            "update_failed"
           ]
         }
       }
@@ -2198,7 +2230,7 @@
         "tags": [
           "Webhooks"
         ],
-        "description": "Uses the hook token in the URL, not an API key. Saved design, handwriting and message-template defaults can be overridden. Idempotency lasts 24 hours; header priority is Idempotency-Key, X-Idempotency-Key, then body.idempotency_key. Unlike API-key routes, this endpoint adds no request-id/rate-limit/replay headers and has no API-key rate limit. Recipient email is not passed to the single-card email suppression lookup on this route; address suppression still applies.",
+        "description": "Uses the hook token in the URL, not an API key. Saved design, handwriting and message-template defaults can be overridden. Idempotency lasts 24 hours; header priority is Idempotency-Key, X-Idempotency-Key, then body.idempotency_key. Unlike API-key routes, this endpoint adds no request-id/rate-limit/replay headers, its error bodies carry no request_id, and it has no API-key rate limit. recipient.email (or a top-level email) is used for the do-not-mail check, alongside the postal address.",
         "responses": {
           "201": {
             "description": "A real card was created; inspect scheduled versus held status.",
@@ -2360,6 +2392,8 @@
             "design_not_found"
           ],
           "409": [
+            "design_retired",
+            "no_return_address",
             "request_in_progress"
           ],
           "415": [
@@ -2367,7 +2401,9 @@
           ],
           "422": [
             "broken_merge_field",
+            "design_not_a_card",
             "idempotency_key_reused",
+            "invalid_date",
             "invalid_recipient",
             "missing_message",
             "no_design_available",
@@ -2447,7 +2483,7 @@
       "BearerAuth": {
         "type": "http",
         "scheme": "bearer",
-        "description": "Use a Scribble API key in Authorization: Bearer <YOUR_API_KEY>. Keys are created at https://scribblecards.com/app/integrations. Required scopes are documented per operation; this is not OAuth."
+        "description": "Use a Scribble Cards API key in Authorization: Bearer <YOUR_API_KEY>. Keys are created at https://scribblecards.com/app/integrations. Required scopes are documented per operation; this is not OAuth."
       }
     },
     "schemas": {
@@ -2475,14 +2511,16 @@
               },
               "docs": {
                 "type": "string",
-                "format": "uri"
+                "format": "uri",
+                "description": "Link to the API documentation: https://scribblecards.com/docs/api."
               },
               "request_id": {
                 "type": "string",
                 "description": "Present on API-key-authenticated routes; inbound hook responses do not add it."
               },
               "card_status": {
-                "type": "string"
+                "type": "string",
+                "description": "Where the card is now; sent with 409 too_late_to_cancel."
               }
             },
             "required": [
@@ -2494,7 +2532,16 @@
         },
         "required": [
           "error"
-        ]
+        ],
+        "example": {
+          "error": {
+            "code": "too_late_to_cancel",
+            "message": "This card is with USPS, so we cannot stop delivery. See the refund terms for your order and help with delivery problems: https://scribblecards.com/returns.",
+            "docs": "https://scribblecards.com/docs/api",
+            "request_id": "req_000000000000000000000000",
+            "card_status": "posted"
+          }
+        }
       },
       "ArrivalWindow": {
         "type": "object",
@@ -2575,7 +2622,8 @@
           "city",
           "state",
           "zip"
-        ]
+        ],
+        "description": "A US recipient. line2, country and email must be text when present; a number, object or other non-text value returns 422 invalid_recipient."
       },
       "RecipientSummary": {
         "type": "object",
@@ -2610,7 +2658,7 @@
           "string",
           "null"
         ],
-        "description": "Saved design id from GET /designs, or card:<catalogue-slug> for an active public catalogue card. If omitted, the most recent saved design is used; an account with no available design gets 422 no_design_available."
+        "description": "Saved design id from GET /designs, or card:<catalogue-slug> for an active public catalogue card. If omitted, the most recent saved card design that has not been retired is used; an account with no such design gets 422 no_design_available. A retired design id returns 409 design_retired, and a design that is not a card (a letter layout) returns 422 design_not_a_card."
       },
       "HandwritingChoice": {
         "type": [
@@ -2642,7 +2690,7 @@
               "string",
               "null"
             ],
-            "description": "Requested arrival date in YYYY-MM-DD form. Omit for the soonest supported window.",
+            "description": "Requested arrival date in YYYY-MM-DD form. A date that does not exist, such as 2026-02-30, returns 422 invalid_date. Omit for the soonest supported window.",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
           },
           "reference": {
@@ -2650,7 +2698,7 @@
               "string",
               "null"
             ],
-            "description": "Your own identifier. Stored reference is truncated to 200 characters; the send response echoes the full trimmed input. This field does not deduplicate requests."
+            "description": "Your own identifier. Stored up to 200 characters; a longer value is cut to 200 in GET responses and ?reference= filters, while the send response echoes the full trimmed input. This field does not deduplicate requests."
           }
         },
         "required": [
@@ -2741,7 +2789,7 @@
           },
           "status": {
             "type": "string",
-            "description": "Stored production status; may differ from the scheduled/held status returned immediately by POST /cards."
+            "description": "Stored production status: pending, queued, in_production, written, packed, posted, delivered, blocked, failed or cancelled. It may differ from the scheduled/held status returned immediately by POST /cards."
           },
           "recipient": {
             "$ref": "#/components/schemas/RecipientSummary"
@@ -2821,7 +2869,7 @@
           },
           "status": {
             "type": "string",
-            "description": "Stored production status; may differ from the scheduled/held status returned immediately by POST /cards."
+            "description": "Stored production status: pending, queued, in_production, written, packed, posted, delivered, blocked, failed or cancelled. It may differ from the scheduled/held status returned immediately by POST /cards."
           },
           "held_reason": {
             "type": [
@@ -3041,7 +3089,8 @@
           },
           "credits_refunded": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "description": "How much the available balance went up because of this cancel. A single card returns its charged credit; a card from a batch releases its held credit. 0 when the card was already cancelled."
           },
           "note": {
             "type": "string"
@@ -3136,7 +3185,9 @@
             "type": "string"
           },
           "kind": {
-            "type": "string"
+            "type": "string",
+            "const": "card",
+            "description": "Always card: other kinds of design are not listed."
           },
           "source": {
             "type": "string"
@@ -3426,6 +3477,12 @@
               "null"
             ]
           },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "address": {
             "$ref": "#/components/schemas/ContactAddress"
           },
@@ -3462,6 +3519,7 @@
           "company",
           "job_title",
           "email",
+          "phone",
           "address",
           "birthday",
           "work_anniversary",
@@ -3478,6 +3536,7 @@
           "company": null,
           "job_title": null,
           "email": "taylor@example.com",
+          "phone": null,
           "address": {
             "line1": null,
             "line2": null,
@@ -3576,7 +3635,10 @@
             ]
           },
           "address": {
-            "type": "object",
+            "type": [
+              "object",
+              "null"
+            ],
             "properties": {
               "line1": {
                 "type": [
@@ -3616,21 +3678,21 @@
               }
             },
             "required": [],
-            "description": "Optional postal address; country defaults to US and state/country are uppercased."
+            "description": "Optional postal address; state and country are uppercased and country defaults to US. On an update, only the address fields sent are changed, and a field sent as null or \"\" is cleared (country then goes back to US). Send \"address\": null to clear line1, line2, city, state and zip."
           },
           "birthday": {
             "type": [
               "string",
               "null"
             ],
-            "description": "MM-DD or YYYY-MM-DD. Only month and day are stored."
+            "description": "MM-DD or YYYY-MM-DD. Only month and day are stored. A month and day that do not exist return 422 invalid_birthday; 02-29 is accepted."
           },
           "work_anniversary": {
             "type": [
               "string",
               "null"
             ],
-            "description": "Full anniversary date, YYYY-MM-DD."
+            "description": "Full anniversary date, YYYY-MM-DD. A date that does not exist returns 422 invalid_work_anniversary."
           }
         },
         "required": [],
@@ -3669,7 +3731,7 @@
             }
           }
         ],
-        "description": "Supply name or at least one of first_name/last_name. With name alone, the first word becomes first_name and the remaining words last_name. An existing external_id updates that contact; omitted fields are written as null/defaults rather than preserved. Without external_id this inserts a new contact, even if the email already exists."
+        "description": "Supply name or at least one of first_name/last_name. With name alone, the first word becomes first_name and the remaining words last_name. An existing external_id updates that contact, changing only the fields sent: a field left out keeps its stored value, and a field sent as null or \"\" is cleared. Sending any of name, first_name or last_name rewrites both first_name and last_name. Without external_id this inserts a new contact, even if the email already exists."
       },
       "ImportContact": {
         "type": "object",
@@ -3771,7 +3833,8 @@
             ],
             "additionalProperties": {
               "type": "string"
-            }
+            },
+            "description": "Omit to keep a matched contact's existing custom fields; null or {} clears them."
           }
         },
         "required": [],
@@ -4022,7 +4085,7 @@
               "string",
               "null"
             ],
-            "description": "Requested arrival date in YYYY-MM-DD form.",
+            "description": "Requested arrival date in YYYY-MM-DD form. A date that does not exist, such as 2026-02-30, returns 422 invalid_date.",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
           },
           "return_address_id": {
@@ -4137,7 +4200,8 @@
             "format": "uri"
           },
           "note": {
-            "type": "string"
+            "type": "string",
+            "description": "What happens next. When the account has no complete return address, it says so: sending the batch then returns 409 no_return_address until one is added."
           }
         },
         "required": [
@@ -4279,7 +4343,7 @@
         "type": "object",
         "properties": {},
         "required": [],
-        "description": "Send an empty JSON object: {}."
+        "description": "Send no body at all, or an empty JSON object: {}."
       },
       "CreateAutomationRequest": {
         "type": "object",
@@ -4614,7 +4678,8 @@
             "$ref": "#/components/schemas/WebhookEvents"
           },
           "active": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "false after 20 failed deliveries in a row (see disabled_at and disabled_reason). Register the same URL again to switch it back on."
           },
           "description": {
             "type": [
@@ -4784,7 +4849,9 @@
             "$ref": "#/components/schemas/WebhookEvents"
           },
           "active": {
-            "type": "boolean"
+            "type": "boolean",
+            "const": true,
+            "description": "Always true: registering an existing URL switches it back on."
           },
           "signing_secret": {
             "type": "null"
@@ -4953,6 +5020,13 @@
             "description": "US or USA, case insensitive after trimming. Omit or null for US. Other names, including United States, are rejected.",
             "pattern": "^\\s*[Uu][Ss](?:[Aa])?\\s*$"
           },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional email used for the do-not-mail check. It is not written on the card."
+          },
           "first_name": {
             "type": [
               "string",
@@ -5028,6 +5102,13 @@
             "description": "US or USA, case insensitive after trimming. Omit or null for US. Other names, including United States, are rejected.",
             "pattern": "^\\s*[Uu][Ss](?:[Aa])?\\s*$"
           },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional email used for the do-not-mail check. It is not written on the card."
+          },
           "first_name": {
             "type": [
               "string",
@@ -5078,13 +5159,15 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "Requested arrival date in YYYY-MM-DD form. A date that does not exist, such as 2026-02-30, returns 422 invalid_date. Omit for the soonest supported window."
           },
           "reference": {
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "Your own identifier. Stored up to 200 characters."
           },
           "id": {
             "type": [
@@ -5103,7 +5186,7 @@
           }
         },
         "required": [],
-        "description": "Recipient fields may be top-level or inside recipient. A nested recipient takes precedence. Additional fields can supply saved template tokens. Configure the hook in Scribble Integrations first; the URL token is the credential.",
+        "description": "Recipient fields may be top-level or inside recipient. A nested recipient takes precedence. Additional fields can supply saved template tokens. Configure the hook in Scribble Cards Integrations first; the URL token is the credential.",
         "additionalProperties": true
       },
       "HookCreatedCard": {
@@ -5558,7 +5641,15 @@
             ]
           }
         ],
-        "description": "Error envelope for routes authenticated with an API key."
+        "description": "Error envelope for routes authenticated with an API key.",
+        "example": {
+          "error": {
+            "code": "missing_scope",
+            "message": "This key does not have the `cards:send` scope. Its scopes are: cards:read.",
+            "docs": "https://scribblecards.com/docs/api",
+            "request_id": "req_000000000000000000000000"
+          }
+        }
       }
     },
     "parameters": {
@@ -5570,7 +5661,7 @@
           "type": "string",
           "maxLength": 255
         },
-        "description": "Use a unique key for each logical request. The same body and key on the same endpoint and account replay the original 2xx or 422 outcome during the configured 24-hour retention window. Reusing a key with a different body returns 422 idempotency_key_reused; an in-progress request returns 409 request_in_progress with Retry-After: 5. Other error statuses release the claim. X-Idempotency-Key is also accepted; Idempotency-Key takes precedence. Keys are trimmed. Expired entries are removed by periodic cleanup; a request can execute again once its entry is removed. This is not permanent deduplication."
+        "description": "Use a unique key for each logical request. The same body and key on the same endpoint and account replay the original outcome during the configured 24-hour retention window, but only 2xx and 422 outcomes are remembered. Two 422s are not remembered because they depend on the account rather than the request: no_design_available and design_not_a_card. Every other non-2xx outcome (for example 402, a 409 such as no_return_address or design_retired, or any 5xx) releases the key, so the same request with the same key runs again. Reusing a key with a different body returns 422 idempotency_key_reused; an in-progress request returns 409 request_in_progress with Retry-After: 5. X-Idempotency-Key is also accepted; Idempotency-Key takes precedence. Keys are trimmed. Expired entries are removed by periodic cleanup; a request can execute again once its entry is removed. This is not permanent deduplication."
       },
       "StartingAfter": {
         "name": "starting_after",
@@ -5578,7 +5669,7 @@
         "schema": {
           "type": "string"
         },
-        "description": "The last item id from the preceding page. Results are newest first. Unknown ids return 400 invalid_cursor. The current cursor uses creation time only; records sharing that timestamp can be skipped at a page boundary."
+        "description": "The last item id from the preceding page (next_cursor). Results are newest first. Unknown ids return 400 invalid_cursor. Rows created at the same moment are ordered by row id, so paging does not skip them."
       },
       "ListLimit": {
         "name": "limit",

@@ -1,6 +1,6 @@
-# Scribble API reference
+# Scribble Cards API reference
 
-[Scribble](https://scribblecards.com) sends greeting cards written with a real pen. Use its API to send a handwritten thank-you when an order is paid, a deal closes, or another event happens in your app. Scribble addresses and posts the card to a US address.
+[Scribble Cards](https://scribblecards.com) sends greeting cards written with a real pen. Use its API to send a handwritten thank-you when an order is paid, a deal closes, or another event happens in your app. Scribble Cards addresses and posts the card to a US address.
 
 [openapi.json](./openapi.json) is an OpenAPI 3.1 specification for the public v1 API. It describes 24 operations across 16 paths: sending and tracking cards, account metadata, designs and handwriting, credits, contacts, batches, recurring automations and webhooks. The API documentation is at [scribblecards.com/docs/api](https://scribblecards.com/docs/api).
 
@@ -10,6 +10,6 @@ Sending through `POST /cards` creates a real card and charges one prepaid credit
 
 A batch is prepared before it is submitted. Recurring automations are created inactive and need a separate activation call before they can spend credits. Inbound hooks use a secret URL instead of a bearer key. Outgoing webhooks are signed and can arrive more than once or out of order.
 
-This review draft was checked against the application source on September 8, 2026. JSON parsing, local references, operation identifiers, path parameters, component schemas and eight fictional examples passed offline checks. The schema checks used the common JSON Schema subset supported by the installed validator; a full OpenAPI 3.1 validator was unavailable. No production API requests were made for this review, and deployed behavior has not been compared with this source snapshot.
+This version was checked against the application source on December 6, 2026. JSON parsing, local references, operation identifiers, path parameters, required properties and ten fictional examples passed offline checks; the examples were validated with a JSON Schema 2020-12 validator. A full OpenAPI 3.1 validator was unavailable. The code changes it describes went live on scribblecards.com on December 6, 2026.
 
 The specification records current limits: only card and contact lists support continuation cursors; other lists may return `has_more` without a cursor. Batch problem reporting is capped at 25 rows. Contact imports can make partial changes before a later error. Review these operation descriptions before building retry or synchronization logic.
